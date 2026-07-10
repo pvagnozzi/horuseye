@@ -1,0 +1,32 @@
+mode: ContinuousDeployment
+next-version: 0.1.0
+tag-prefix: '[vV]'
+branches:
+  main:
+    regex: ^main$
+    increment: Patch
+    is-main-branch: true
+    label: ''
+  dev:
+    regex: ^dev$
+    increment: Minor
+    label: alpha
+  stable:
+    regex: ^stable$
+    increment: Patch
+    label: rc
+  feature:
+    regex: ^feature[/-]
+    increment: Inherit
+    label: useBranchName
+  hotfix:
+    regex: ^hotfix[/-]
+    increment: Patch
+    label: beta
+  pull-request:
+    regex: ^(pull|pr)[/-]
+    increment: Inherit
+    label: pr
+ignore:
+  sha: []
+

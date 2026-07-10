@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Copyright (c) Piergiorgio Vagnozzi
+# Licensed under the MIT License.
+
+set -euo pipefail
+
+message_file="$1"
+subject="$(head -n 1 "${message_file}")"
+pattern='^(feat|fix|docs|chore|refactor|test|build|ci)(\([a-z0-9._-]+\))?: .+'
+
+if [[ ! "${subject}" =~ ${pattern} ]]; then
+  echo "Invalid commit message format." >&2
+  echo "Use: <type>(<scope>): <subject>" >&2
+  exit 1
+fi
+

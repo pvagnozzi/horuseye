@@ -1,0 +1,192 @@
+name: release-on-pr-close
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Comma-separated targets: all|windows|linux|macos"
+        required: true
+        default: "all"
+      version_override:
+        description: "Optional version override"
+        required: false
+        default: ""
+      ref:
+        description: "Git ref to build"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      targets: ${{ steps.targets.outputs.targets }}
+      build_ref: ${{ steps.ref.outputs.build_ref }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
+
+      - name: Setup GitVersion
+        uses: gittools/actions/gitversion/setup@v3
+        with:
+          versionSpec: "5.x"
+
+      - name: Execute GitVersion
+        id: gitversion
+        uses: gittools/actions/gitversion/execute@v3
+        with:
+          useConfigFile: true
+
+      - name: Select version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${{ github.event_name == 'workflow_dispatch' && inputs.version_override || '' }}" ]]; then
+            echo "version=${{ inputs.version_override }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ steps.gitversion.outputs.SemVer }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Select targets
+        id: targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "targets=${{ inputs.targets }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "targets=all" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Select ref
+        id: ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.ref }}" ]]; then
+            echo "build_ref=${{ inputs.ref }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows
+            pyinstaller_binary: dist/edge-vision.exe
+          - os: ubuntu-latest
+            target: linux
+            pyinstaller_binary: dist/edge-vision
+          - os: macos-latest
+            target: macos
+            pyinstaller_binary: dist/edge-vision
+    if: >
+      contains(needs.prepare.outputs.targets, 'all') ||
+      contains(needs.prepare.outputs.targets, matrix.target)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.build_ref }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Run tests
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: uv run pytest
+
+      - name: Build executable
+        run: >
+          uv run pyinstaller
+          --noconfirm
+          --clean
+          --onefile
+          --name edge-vision
+          src/edge_vision/__main__.py
+
+      - name: Package installer (Windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path release-artifacts -Force | Out-Null
+          .\scripts\windows\package-installer.ps1 `
+            -BinaryPath "${{ matrix.pyinstaller_binary }}" `
+            -Version "${{ needs.prepare.outputs.version }}" `
+            -OutputDir "release-artifacts"
+
+      - name: Package installer (Linux)
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          chmod +x scripts/linux/package-installer.sh
+          scripts/linux/package-installer.sh \
+            --binary "${{ matrix.pyinstaller_binary }}" \
+            --version "${{ needs.prepare.outputs.version }}" \
+            --output-dir "release-artifacts"
+
+      - name: Package installer (macOS)
+        if: matrix.target == 'macos'
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          chmod +x scripts/macos/package-installer.sh
+          scripts/macos/package-installer.sh \
+            --binary "${{ matrix.pyinstaller_binary }}" \
+            --version "${{ needs.prepare.outputs.version }}" \
+            --output-dir "release-artifacts"
+
+      - name: Upload platform artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: edge-vision-${{ matrix.target }}
+          path: release-artifacts/*
+
+  release:
+    needs: [prepare, build]
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.prepare.outputs.version }}
+          name: Edge Vision v${{ needs.prepare.outputs.version }}
+          generate_release_notes: true
+          files: artifacts/**/*
+

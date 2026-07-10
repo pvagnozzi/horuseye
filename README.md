@@ -1,0 +1,89 @@
+# 🎥 Edge Vision AI Platform
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/Package%20Manager-uv-7C3AED)
+![Docker](https://img.shields.io/badge/Docker-Multi--stage-2496ED?logo=docker&logoColor=white)
+![Edge](https://img.shields.io/badge/Edge-Raspberry%20Pi%20Zero%202W-CC0000)
+![Status](https://img.shields.io/badge/Status-Production%20Pipeline-brightgreen)
+![GitFlow](https://img.shields.io/badge/GitFlow-main%20%7C%20dev%20%7C%20stable-2EA043)
+![Versioning](https://img.shields.io/badge/GitVersion-SemVer-1F6FEB)
+![PR Tests](https://img.shields.io/badge/CI-PR%20Tests-blue)
+![Release](https://img.shields.io/badge/CD-Release%20on%20PR%20Close-purple)
+
+> Professional edge-ready Python system for camera probing, motion detection, YOLO inference, and multi-backend storage.
+
+## 🧩 Core Features
+
+- ✅ Camera probing (USB + PiCam)
+- ✅ Config-driven motion detection
+- ✅ Multithreaded frame polling and processing
+- ✅ YOLO annotated outputs + JSON detections
+- ✅ Local and remote storage abstraction
+- ✅ CLI + themed TLI
+- ✅ Detailed logging and OpenTelemetry-ready telemetry
+
+## 🔖 Git Tags and Versioning
+
+- GitVersion is configured in `GitVersion.yml` with GitFlow branches:
+  - `main` → stable patch releases
+  - `dev` → alpha pre-releases
+  - `stable` → rc pre-releases
+- Release tags are generated as `v<SemVer>` by GitHub Actions release pipeline.
+
+## 🗂️ Repository Layout
+
+```text
+src/        -> source code
+tests/      -> tests
+docs/       -> markdown documentation
+scripts/    -> setup/build scripts by OS
+.githooks/  -> commit and quality hooks
+.github/    -> CI/CD workflows and Copilot instructions
+```
+
+## 🏗️ High-Level Workflow
+
+```mermaid
+flowchart LR
+    A[Camera Probe] --> B[Polling Thread]
+    B --> C[Motion Detector]
+    C -->|Motion Event| D[Queue Transport]
+    D --> E[YOLO Worker]
+    E --> F[Annotated Image]
+    E --> G[Detection JSON]
+    F --> H[Storage Adapter]
+    G --> H
+```
+
+## 📚 Documentation
+
+- `docs/ARCHITECTURE.md`
+- `docs/AGENTS_SKILLS_MCP_HOOKS.md`
+- `docs/TASK_PLAN.md`
+- `docs/GITFLOW_RELEASE.md`
+- `docs/DEVELOPMENT_WORKFLOW.md`
+
+## 🚀 CI/CD
+
+1. `pr-tests.yml` runs lint, type-check, tests on every PR open/update.
+2. `release-on-pr-close.yml` runs on merged PR close and publishes:
+   - PyInstaller onefile executables for Windows/Linux/macOS
+   - setup installers for all supported platforms
+   - GitHub Release with all artifacts attached
+
+## 🪝 Git Hooks
+
+Install hooks once per clone:
+
+- Linux: `bash scripts/linux/install-hooks.sh`
+- macOS: `bash scripts/macos/install-hooks.sh`
+- Windows: `pwsh -File scripts/windows/install-hooks.ps1`
+
+Hooks enforce script alignment, linting, typing, and tests before commit.
+
+## 📈 Logging, Telemetry, and Modern TLI
+
+- Detailed logs include service name, thread, module, and line number.
+- OpenTelemetry tracing is supported via optional dependency group `telemetry`.
+- TLI supports modern themes (`professional-dark`, `neon-night`, `amber-retro`), emoji, and ASCII header graphics.
+- Runtime controls are available in `config/settings.toml` under `[app]`, `[tli]`, and `[telemetry]`.

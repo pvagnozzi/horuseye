@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Copyright (c) Piergiorgio Vagnozzi
+# Licensed under the MIT License.
+
+set -euo pipefail
+
+uv run python scripts/hooks/validate_scripts.py
+uv run ruff check src tests scripts
+uv run pytest
