@@ -91,13 +91,13 @@ jobs:
         include:
           - os: windows-latest
             target: windows
-            pyinstaller_binary: dist/edge-vision.exe
+            pyinstaller_binary: dist/horuseye.exe
           - os: ubuntu-latest
             target: linux
-            pyinstaller_binary: dist/edge-vision
+            pyinstaller_binary: dist/horuseye
           - os: macos-latest
             target: macos
-            pyinstaller_binary: dist/edge-vision
+            pyinstaller_binary: dist/horuseye
     if: >
       contains(needs.prepare.outputs.targets, 'all') ||
       contains(needs.prepare.outputs.targets, matrix.target)
@@ -123,13 +123,28 @@ jobs:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
         run: uv run pytest
 
-      - name: Build executable
+      - name: Build executable (Windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
         run: >
           uv run pyinstaller
           --noconfirm
           --clean
           --onefile
-          --name edge-vision
+          --name horuseye
+          --icon assets\branding\horuseye.ico
+          src/edge_vision/__main__.py
+
+      - name: Build executable (Linux/macOS)
+        if: matrix.target != 'windows'
+        shell: bash
+        run: >
+          uv run pyinstaller
+          --noconfirm
+          --clean
+          --onefile
+          --name horuseye
+          --icon assets/branding/horuseye.png
           src/edge_vision/__main__.py
 
       - name: Package installer (Windows)
@@ -167,7 +182,7 @@ jobs:
       - name: Upload platform artifact
         uses: actions/upload-artifact@v4
         with:
-          name: edge-vision-${{ matrix.target }}
+          name: horuseye-${{ matrix.target }}
           path: release-artifacts/*
 
   release:
@@ -186,7 +201,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
-          name: Edge Vision v${{ needs.prepare.outputs.version }}
+          name: HorusEye v${{ needs.prepare.outputs.version }}
           generate_release_notes: true
           files: artifacts/**/*
-

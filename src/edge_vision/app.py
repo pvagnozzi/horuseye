@@ -7,7 +7,10 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
+
+import numpy as np
 
 from edge_vision.camera.probe import CameraProbeService, CameraSource
 from edge_vision.config.manager import ConfigManager
@@ -32,8 +35,8 @@ from edge_vision.storage.remote import (
     RemoteStorageAdapter,
     SambaStorageAdapter,
 )
-from edge_vision.tli import TliController, TliStatus
-from edge_vision.types import FrameEvent, MotionEvent
+from edge_vision.tli import TliController, TliLogHandler, TliStatus
+from edge_vision.types import DetectionArtifact, FrameEvent, MotionEvent
 from edge_vision.utils.logging_utils import configure_logging
 from edge_vision.utils.telemetry import TelemetryManager, configure_telemetry
 
@@ -60,9 +63,20 @@ class AppOrchestrator:
 
     def run(self) -> None:
         workers: list[PollingWorker | MotionWorker | YoloWorker] = []
+        tli_log_handler: TliLogHandler | None = None
+        tli_controller: TliController | None = None
         with self._telemetry.span("app.run", attributes={"mode": self._settings.app.mode}):
             try:
                 sources = self._ensure_sources()
+                if self._settings.app.mode == "tli":
+                    tli_controller = TliController(
+                        self._settings.tli.theme,
+                        enable_emoji=self._settings.tli.enable_emoji,
+                        enable_ascii_art=self._settings.tli.enable_ascii_art,
+                        enable_opencv_preview=self._settings.tli.enable_opencv_preview,
+                        show_help_footer=self._settings.tli.show_help_footer,
+                    )
+                    tli_log_handler = self._attach_tli_log_handler(tli_controller)
                 frame_queue = self._build_queue_transport(
                     self._settings.queue.backend,
                     self._settings.queue.maxsize,
@@ -77,6 +91,11 @@ class AppOrchestrator:
                     sources=sources,
                     interval_seconds=self._settings.app.poll_interval_seconds,
                     frame_queue=frame_queue,
+                    frame_observer=(
+                        self._make_tli_frame_observer(tli_controller)
+                        if tli_controller is not None
+                        else None
+                    ),
                     telemetry=self._telemetry,
                 )
                 motion_worker = MotionWorker(
@@ -95,6 +114,11 @@ class AppOrchestrator:
                         storage_adapter=storage,
                         confidence=self._settings.yolo.confidence,
                         model_name=self._settings.yolo.model_name,
+                        artifact_observer=(
+                            self._make_tli_artifact_observer(tli_controller)
+                            if tli_controller is not None
+                            else None
+                        ),
                         telemetry=self._telemetry,
                     )
                     workers.append(yolo_worker)
@@ -103,7 +127,9 @@ class AppOrchestrator:
                     worker.start()
 
                 if self._settings.app.mode == "tli":
-                    self._run_tli(sources=sources, storage=storage)
+                    if tli_controller is None:
+                        raise RuntimeError("TLI mode requested but controller is unavailable.")
+                    self._run_tli(controller=tli_controller, sources=sources, storage=storage)
                     return
                 self._run_cli_loop()
             except KeyboardInterrupt:
@@ -112,6 +138,8 @@ class AppOrchestrator:
                 self._logger.exception("Application stopped due to a runtime error.")
                 raise
             finally:
+                if tli_log_handler is not None:
+                    logging.getLogger().removeHandler(tli_log_handler)
                 self._stop_workers(workers)
 
     def _run_cli_loop(self) -> None:
@@ -119,7 +147,12 @@ class AppOrchestrator:
         while True:
             time.sleep(1.0)
 
-    def _run_tli(self, sources: list[CameraSource], storage: StorageAdapter) -> None:
+    def _run_tli(
+        self,
+        controller: TliController,
+        sources: list[CameraSource],
+        storage: StorageAdapter,
+    ) -> None:
         remote_backend = (
             self._settings.storage.remote.backend
             if self._settings.storage.remote.enabled
@@ -131,20 +164,45 @@ class AppOrchestrator:
             model_name=self._settings.yolo.model_name,
             local_storage=str(storage.root_dir()),
             remote_storage=remote_backend,
+            project_name="HorusEye",
             last_event="runtime_started",
         )
-        TliController(
-            self._settings.tli.theme,
-            enable_emoji=self._settings.tli.enable_emoji,
-            enable_ascii_art=self._settings.tli.enable_ascii_art,
-            show_help_footer=self._settings.tli.show_help_footer,
-        ).run_live(
-            status=status, refresh_seconds=self._settings.app.poll_interval_seconds
+        controller.mark_event("runtime started")
+        controller.run_live(status=status, refresh_seconds=self._settings.app.poll_interval_seconds)
+
+    def _make_tli_frame_observer(
+        self,
+        controller: TliController,
+    ) -> Callable[[FrameEvent], None]:
+        def _observer(event: FrameEvent) -> None:
+            controller.push_camera_frame(event.source_id, event.frame)
+
+        return _observer
+
+    def _attach_tli_log_handler(self, controller: TliController) -> TliLogHandler:
+        handler = TliLogHandler(controller)
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s | %(levelname)s | %(name)s | %(message)s")
         )
+        root_logger = logging.getLogger()
+        root_logger.addHandler(handler)
+        return handler
+
+    def _make_tli_artifact_observer(
+        self,
+        controller: TliController,
+    ) -> Callable[[DetectionArtifact, np.ndarray, np.ndarray], None]:
+        def _observer(
+            artifact: DetectionArtifact,
+            original_frame: np.ndarray,
+            annotated_frame: np.ndarray,
+        ) -> None:
+            controller.push_processed_result(artifact, original_frame, annotated_frame)
+
+        return _observer
 
     def _ensure_sources(self) -> list[CameraSource]:
-        should_probe = self._force_probe or not self._settings.camera.sources
-        if not should_probe:
+        if not self._force_probe:
             return [
                 CameraSource(source_id=f"cfg-{index}", source_ref=source_ref, source_type="usb")
                 for index, source_ref in enumerate(self._settings.camera.sources)
@@ -157,7 +215,8 @@ class AppOrchestrator:
             enable_picam=self._settings.camera.enable_picam,
         )
         if not sources:
-            raise RuntimeError("No active cameras detected during probe workflow.")
+            self._logger.warning("No active cameras detected during probe workflow.")
+            return []
         self._settings.camera.sources = [source.source_ref for source in sources]
         self._config_manager.save(self._settings)
         return sources

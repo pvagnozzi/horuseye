@@ -12,7 +12,7 @@ from typing import Any
 
 def build_parser() -> argparse.ArgumentParser:
     """Create CLI parser for edge vision runtime."""
-    parser = argparse.ArgumentParser(prog="edge-vision", description="Edge vision pipeline")
+    parser = argparse.ArgumentParser(prog="horuseye", description="HorusEye edge vision pipeline")
     parser.add_argument("--config", type=Path, default=Path("config/settings.toml"))
     parser.add_argument("--mode", choices=["cli", "tli"], default=None)
     parser.add_argument(

@@ -12,7 +12,7 @@ def configure_logging(
     level: str = "INFO",
     *,
     detailed: bool = True,
-    service_name: str = "edge-vision",
+    service_name: str = "horuseye",
 ) -> None:
     """Configure root logger with structured detailed format."""
     base_format = (

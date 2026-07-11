@@ -8,48 +8,46 @@ from __future__ import annotations
 from dataclasses import dataclass
 from time import monotonic
 
-import cv2
-import numpy as np
-
 from edge_vision.config.schema import MotionSettings
 from edge_vision.types import FrameEvent, MotionEvent
+from edge_vision.utils.opencv_compat import cv2
 
 
 @dataclass(slots=True)
 class MotionDetector:
-    """Configurable frame differencing based motion detector."""
+    """Configurable background subtraction based motion detector."""
 
     settings: MotionSettings
-    _previous_gray: np.ndarray | None = None
+    _background_subtractor: object | None = None
+    _frame_shape: tuple[int, int] | None = None
     _last_detection_ts: float = 0.0
 
     def detect(self, frame_event: FrameEvent) -> MotionEvent | None:
+        if not hasattr(cv2, "cvtColor") or not hasattr(cv2, "createBackgroundSubtractorMOG2"):
+            return None
         gray = cv2.cvtColor(frame_event.frame, cv2.COLOR_BGR2GRAY)
         kernel = self.settings.gaussian_blur_kernel
         if kernel % 2 == 0:
             kernel += 1
         gray = cv2.GaussianBlur(gray, (kernel, kernel), 0)
 
-        if self._previous_gray is None:
-            self._previous_gray = gray
+        current_shape = gray.shape[:2]
+        if self._background_subtractor is None or self._frame_shape != current_shape:
+            self._background_subtractor = cv2.createBackgroundSubtractorMOG2(
+                history=100,
+                varThreshold=max(self.settings.threshold, 16),
+                detectShadows=False,
+            )
+            self._frame_shape = current_shape
+            self._background_subtractor.apply(gray, 1.0)
             return None
 
-        if self._previous_gray.shape != gray.shape:
-            self._previous_gray = gray
-            return None
-
-        frame_delta = cv2.absdiff(self._previous_gray, gray)
-        _, threshold = cv2.threshold(
-            frame_delta,
-            self.settings.threshold,
-            255,
-            cv2.THRESH_BINARY,
-        )
+        threshold = self._background_subtractor.apply(gray, 0.0)
+        _, threshold = cv2.threshold(threshold, 200, 255, cv2.THRESH_BINARY)
         threshold = cv2.dilate(threshold, None, iterations=2)
         contours, _hierarchy = cv2.findContours(
             threshold, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
         )
-        self._previous_gray = gray
 
         if not contours:
             return None

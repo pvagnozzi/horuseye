@@ -1,4 +1,4 @@
-# 🎥 Edge Vision AI Platform
+# 👁️ HorusEye AI Platform
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![uv](https://img.shields.io/badge/Package%20Manager-uv-7C3AED)
@@ -12,6 +12,8 @@
 
 > Professional edge-ready Python system for camera probing, motion detection, YOLO inference, and multi-backend storage.
 
+![HorusEye Logo](assets/branding/horuseye-logo.svg)
+
 ## 🧩 Core Features
 
 - ✅ Camera probing (USB + PiCam)
@@ -19,7 +21,7 @@
 - ✅ Multithreaded frame polling and processing
 - ✅ YOLO annotated outputs + JSON detections
 - ✅ Local and remote storage abstraction
-- ✅ CLI + themed TLI
+- ✅ CLI + modern multi-window TLI dashboard
 - ✅ Detailed logging and OpenTelemetry-ready telemetry
 
 ## 🔖 Git Tags and Versioning
@@ -55,8 +57,38 @@ flowchart LR
     G --> H
 ```
 
+## 🖥️ CLI and TLI
+
+### CLI
+
+```bash
+uv run horuseye --mode cli --config config/settings.toml
+```
+
+Key overrides:
+
+- `--mode cli|tli`
+- `--yolo-model yolo11n.pt`
+- `--poll-interval 1.0`
+- `--probe` (camera reprobe + config update)
+
+### TLI
+
+```bash
+uv run horuseye --mode tli
+```
+
+The HorusEye TLI now includes:
+
+- animated stylized ASCII logo header
+- independent window panels with dedicated scrolling buffers
+- bottom runtime log window
+- center live camera previews rendered in real time
+- modern `holo-vision` theme (default)
+
 ## 📚 Documentation
 
+- `docs/CLI_TLI.md`
 - `docs/ARCHITECTURE.md`
 - `docs/AGENTS_SKILLS_MCP_HOOKS.md`
 - `docs/TASK_PLAN.md`

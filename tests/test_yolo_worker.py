@@ -86,10 +86,10 @@ def test_process_motion_event_creates_artifacts(tmp_path: Path) -> None:
         timestamp_utc="2026-02-01T11:22:33+00:00",
     )
 
-    artifact = worker._process_motion_event(event)
+    artifact, original_frame, annotated_frame = worker._process_motion_event(event)
     assert artifact.original_path is not None and artifact.original_path.exists()
     assert artifact.annotated_path is not None and artifact.annotated_path.exists()
     assert artifact.json_path is not None and artifact.json_path.exists()
     assert artifact.metadata["source_id"] == "cam-0"
     assert artifact.metadata["detections"][0]["label"] == "bird"
-
+    assert original_frame.shape == annotated_frame.shape

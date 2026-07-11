@@ -74,3 +74,15 @@ def test_ensure_sources_runs_probe_when_forced(monkeypatch, tmp_path: Path) -> N
     assert sources[0].source_ref == "3"
     assert orchestrator._settings.camera.sources == ["3"]
 
+
+def test_ensure_sources_returns_empty_list_when_probe_finds_none(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    orchestrator = _orchestrator(tmp_path)
+
+    monkeypatch.setattr("edge_vision.app.CameraProbeService.probe", lambda *_args, **_kwargs: [])
+
+    sources = orchestrator._ensure_sources()
+
+    assert sources == []

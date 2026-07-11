@@ -9,15 +9,17 @@ import json
 import logging
 import queue
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import cv2
+import numpy as np
 
 from edge_vision.pipeline.model_manager import ModelManager
 from edge_vision.pipeline.queue_transport import QueueTransport
 from edge_vision.storage.base import StorageAdapter
 from edge_vision.types import Detection, DetectionArtifact, MotionEvent
+from edge_vision.utils.opencv_compat import cv2
 from edge_vision.utils.telemetry import TelemetryManager
 
 
@@ -32,6 +34,9 @@ class YoloWorker(threading.Thread):
         storage_adapter: StorageAdapter,
         confidence: float,
         model_name: str | None = None,
+        artifact_observer: (
+            Callable[[DetectionArtifact, np.ndarray, np.ndarray], None] | None
+        ) = None,
         telemetry: TelemetryManager | None = None,
     ) -> None:
         super().__init__(name="yolo-worker", daemon=True)
@@ -41,6 +46,7 @@ class YoloWorker(threading.Thread):
         self._storage_adapter = storage_adapter
         self._confidence = confidence
         self._model_name = model_name
+        self._artifact_observer = artifact_observer
         self._telemetry = telemetry or TelemetryManager(enabled=False)
         self._stop_event = threading.Event()
         self._model: Any | None = None
@@ -66,8 +72,12 @@ class YoloWorker(threading.Thread):
                 attributes={"source.id": motion_event.source_id},
             ):
                 try:
-                    artifact = self._process_motion_event(motion_event)
+                    artifact, original_frame, annotated_frame = self._process_motion_event(
+                        motion_event
+                    )
                     self._storage_adapter.store(artifact)
+                    if self._artifact_observer is not None:
+                        self._artifact_observer(artifact, original_frame, annotated_frame)
                 except (RuntimeError, ValueError, OSError):
                     self._logger.exception(
                         "YOLO processing failed for source %s.",
@@ -89,15 +99,21 @@ class YoloWorker(threading.Thread):
             ) from exc
         return YOLO(str(model_path))
 
-    def _process_motion_event(self, event: MotionEvent) -> DetectionArtifact:
+    def _process_motion_event(
+        self,
+        event: MotionEvent,
+    ) -> tuple[DetectionArtifact, np.ndarray, np.ndarray]:
         if self._model is None:
             raise RuntimeError("YOLO model is not initialized.")
+        if not hasattr(cv2, "imwrite"):
+            raise RuntimeError("OpenCV is required to write YOLO artifacts.")
 
         results = self._model(event.frame, conf=self._confidence, verbose=False)
         if not results:
             raise RuntimeError("YOLO inference returned an empty result set.")
         result = results[0]
-        plotted = result.plot()
+        detections = self._extract_detections(result)
+        plotted = self._annotate_detections(event.frame, detections)
 
         timestamp_token = event.timestamp_utc.replace(":", "-")
         source_dir = self._output_dir / event.source_id
@@ -112,7 +128,6 @@ class YoloWorker(threading.Thread):
         if not cv2.imwrite(str(annotated_path), plotted):
             raise RuntimeError(f"Failed to write annotated frame {annotated_path}.")
 
-        detections = self._extract_detections(result)
         metadata = {
             "source_id": event.source_id,
             "timestamp_utc": event.timestamp_utc,
@@ -127,7 +142,7 @@ class YoloWorker(threading.Thread):
         }
         json_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
-        return DetectionArtifact(
+        artifact = DetectionArtifact(
             source_id=event.source_id,
             timestamp_utc=event.timestamp_utc,
             original_path=original_path,
@@ -135,6 +150,7 @@ class YoloWorker(threading.Thread):
             json_path=json_path,
             metadata=metadata,
         )
+        return artifact, event.frame, plotted
 
     def _extract_detections(self, result: Any) -> list[Detection]:
         detections: list[Detection] = []
@@ -158,3 +174,26 @@ class YoloWorker(threading.Thread):
             )
             detections.append(Detection(label=label, confidence=conf, bbox_xyxy=bbox_xyxy))
         return detections
+
+    def _annotate_detections(self, frame: Any, detections: list[Detection]) -> Any:
+        if not hasattr(cv2, "rectangle") or not hasattr(cv2, "putText"):
+            raise RuntimeError("OpenCV drawing primitives are required for YOLO annotation.")
+        plotted = frame.copy()
+        text_y_floor = 18
+        for detection in detections:
+            x1, y1, x2, y2 = detection.bbox_xyxy
+            pt1 = (int(round(x1)), int(round(y1)))
+            pt2 = (int(round(x2)), int(round(y2)))
+            cv2.rectangle(plotted, pt1, pt2, (0, 255, 255), 2)
+            label_text = f"{detection.label} {detection.confidence * 100:.1f}%"
+            text_origin = (pt1[0], max(text_y_floor, pt1[1] - 8))
+            cv2.putText(
+                plotted,
+                label_text,
+                text_origin,
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                (0, 255, 255),
+                2,
+            )
+        return plotted

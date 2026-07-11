@@ -8,13 +8,14 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Callable
 
-import cv2
 import numpy as np
 
 from edge_vision.camera.probe import CameraSource
 from edge_vision.pipeline.queue_transport import QueueTransport
 from edge_vision.types import FrameEvent
+from edge_vision.utils.opencv_compat import cv2
 from edge_vision.utils.telemetry import TelemetryManager
 
 
@@ -26,12 +27,14 @@ class PollingWorker(threading.Thread):
         sources: list[CameraSource],
         interval_seconds: float,
         frame_queue: QueueTransport[FrameEvent],
+        frame_observer: Callable[[FrameEvent], None] | None = None,
         telemetry: TelemetryManager | None = None,
     ) -> None:
         super().__init__(name="polling-worker", daemon=True)
         self._sources = sources
         self._interval_seconds = interval_seconds
         self._frame_queue = frame_queue
+        self._frame_observer = frame_observer
         self._telemetry = telemetry or TelemetryManager(enabled=False)
         self._stop_event = threading.Event()
         self._logger = logging.getLogger(self.__class__.__name__)
@@ -58,7 +61,10 @@ class PollingWorker(threading.Thread):
                             source.source_id,
                         )
                         continue
-                    self._frame_queue.put(FrameEvent(source_id=source.source_id, frame=frame))
+                    event = FrameEvent(source_id=source.source_id, frame=frame)
+                    self._frame_queue.put(event)
+                    if self._frame_observer is not None:
+                        self._frame_observer(event)
             time.sleep(self._interval_seconds)
         self._logger.info("Polling worker stopped.")
 
@@ -66,6 +72,8 @@ class PollingWorker(threading.Thread):
         self._stop_event.set()
 
     def _read_frame(self, source: CameraSource) -> np.ndarray | None:
+        if not hasattr(cv2, "VideoCapture"):
+            return None
         if source.source_type == "usb":
             capture = cv2.VideoCapture(int(source.source_ref))
             ok, frame = capture.read()

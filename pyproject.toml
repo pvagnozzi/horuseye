@@ -9,6 +9,7 @@ authors = [{ name = "Piergiorgio Vagnozzi" }]
 dependencies = [
   "numpy>=1.26.0",
   "opencv-python-headless>=4.10.0.84",
+  "ultralytics>=8.3.0",
   "rich>=13.7.1",
 ]
 
@@ -22,7 +23,6 @@ dev = [
   "types-requests>=2.32.0.20250602",
 ]
 ai = [
-  "ultralytics>=8.3.0",
   "tensorflow>=2.16.0; python_version < '3.14'",
 ]
 remote = [
@@ -35,6 +35,7 @@ telemetry = [
 ]
 
 [project.scripts]
+horuseye = "edge_vision.__main__:main"
 edge-vision = "edge_vision.__main__:main"
 
 [build-system]

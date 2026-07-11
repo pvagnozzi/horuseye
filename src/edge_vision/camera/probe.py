@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import cv2
+from edge_vision.utils.opencv_compat import cv2
 
 
 @dataclass(slots=True)
@@ -30,6 +30,8 @@ class CameraProbeService:
         return active_sources
 
     def _probe_usb(self, max_usb_index: int) -> list[CameraSource]:
+        if not hasattr(cv2, "VideoCapture"):
+            return []
         found: list[CameraSource] = []
         for index in range(max_usb_index + 1):
             capture = cv2.VideoCapture(index)

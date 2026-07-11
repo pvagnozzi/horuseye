@@ -15,22 +15,23 @@ class AppSettings:
     mode: Literal["cli", "tli"] = "tli"
     poll_interval_seconds: float = 2.0
     log_level: str = "INFO"
-    theme: str = "professional-dark"
+    theme: str = "holo-vision"
     detailed_logs: bool = True
 
 
 @dataclass(slots=True)
 class TliSettings:
-    theme: str = "professional-dark"
+    theme: str = "holo-vision"
     enable_emoji: bool = True
     enable_ascii_art: bool = True
+    enable_opencv_preview: bool = True
     show_help_footer: bool = True
 
 
 @dataclass(slots=True)
 class TelemetrySettings:
     enabled: bool = False
-    service_name: str = "edge-vision"
+    service_name: str = "horuseye"
     service_version: str = "0.1.0"
     environment: str = "edge"
     otlp_endpoint: str = "http://localhost:4317"
@@ -149,6 +150,7 @@ class RootSettings:
                 "theme": self.tli.theme,
                 "enable_emoji": self.tli.enable_emoji,
                 "enable_ascii_art": self.tli.enable_ascii_art,
+                "enable_opencv_preview": self.tli.enable_opencv_preview,
                 "show_help_footer": self.tli.show_help_footer,
             },
             "telemetry": {

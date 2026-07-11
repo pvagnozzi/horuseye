@@ -6,7 +6,7 @@ Define the professional architecture baseline for the edge vision pipeline.
 
 ## 📌 Summary
 
-The platform is class-based, SOLID-compliant, and split into independent components connected through queue abstractions. It supports local and remote execution constraints and remains fully configurable.
+The platform is class-based, SOLID-compliant, and split into independent components connected through queue abstractions. It supports local and remote execution constraints and remains fully configurable. The HorusEye TLI uses a modern multi-window dashboard with live camera previews and runtime log streaming.
 
 ## 🧱 Component Map
 
@@ -51,3 +51,4 @@ classDiagram
 - YOLO annotated frame
 - Detection JSON payload
 - Operational logs and telemetry
+- Live TLI camera preview buffers and panel logs

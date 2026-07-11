@@ -2,25 +2,26 @@
 mode = "tli"
 poll_interval_seconds = 2.0
 log_level = "INFO"
-theme = "professional-dark"
+theme = "holo-vision"
 detailed_logs = true
 
 [tli]
-theme = "professional-dark"
+theme = "holo-vision"
 enable_emoji = true
 enable_ascii_art = true
+enable_opencv_preview = true
 show_help_footer = true
 
 [telemetry]
 enabled = false
-service_name = "edge-vision"
+service_name = "horuseye"
 service_version = "0.1.0"
 environment = "edge"
 otlp_endpoint = "http://localhost:4317"
 otlp_insecure = true
 
 [camera]
-sources = []
+sources = ["0", "1", "2"]
 probe_max_usb_index = 5
 enable_picam = true
 
@@ -43,14 +44,16 @@ model_base_url = "https://github.com/ultralytics/assets/releases/download/v8.3.0
 confidence = 0.25
 
 [storage]
-local_dir = "storage/local"
+local_dir = "storage\\local"
 save_original = true
 save_annotated = true
 save_json = true
-
 [storage.remote]
 enabled = false
 backend = "none"
 destination = ""
 api_base_url = ""
 token = ""
+
+
+
