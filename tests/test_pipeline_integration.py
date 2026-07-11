@@ -80,11 +80,11 @@ def test_pipeline_motion_to_yolo_to_local_storage(tmp_path: Path) -> None:
         confidence=0.3,
     )
     yolo._model = _IntegrationModel()
-    artifact, original_frame, annotated_frame = yolo._process_motion_event(second)
+    artifact, annotated_frame = yolo._process_motion_event(second)
     yolo._storage_adapter.store(artifact)
 
     target = tmp_path / "local" / "usb-0"
     assert any(path.name.endswith("_original.jpg") for path in target.iterdir())
     assert any(path.name.endswith("_yolo.jpg") for path in target.iterdir())
     assert any(path.suffix == ".json" for path in target.iterdir())
-    assert original_frame.shape == annotated_frame.shape
+    assert second.frame.shape == annotated_frame.shape

@@ -1,54 +1,82 @@
-# 🏛️ Architecture Overview
+# 🏛️ HorusEye Architecture
 
 ## 🎯 Purpose
 
-Define the professional architecture baseline for the edge vision pipeline.
+Provide a concise, implementation-aligned architecture baseline for HorusEye runtime, processing, and observability.
 
 ## 📌 Summary
 
-The platform is class-based, SOLID-compliant, and split into independent components connected through queue abstractions. It supports local and remote execution constraints and remains fully configurable. The HorusEye TLI uses a modern multi-window dashboard with live camera previews and runtime log streaming.
+HorusEye is a class-based, SOLID-oriented pipeline built around queue-driven workers.  
+It captures camera frames, detects motion via background subtraction, runs YOLO inference on motion events, stores artifacts, and exposes real-time monitoring through TLI + OpenCV.
 
-## 🧱 Component Map
+## 📚 Index
+
+1. Component topology
+2. Processing sequence
+3. Motion detection model
+4. Artifact lifecycle
+5. Runtime visualization model
+
+## 🧱 Component Topology
 
 ```mermaid
 classDiagram
     class AppOrchestrator
     class ConfigManager
-    class CameraProbeService
     class PollingWorker
+    class MotionWorker
     class MotionDetector
-    class QueueTransport
     class YoloWorker
-    class ModelManager
     class StorageAdapter
-    class CliController
     class TliController
+    class QueueTransport
 
     AppOrchestrator --> ConfigManager
-    AppOrchestrator --> CameraProbeService
     AppOrchestrator --> PollingWorker
+    AppOrchestrator --> MotionWorker
     AppOrchestrator --> MotionDetector
-    AppOrchestrator --> QueueTransport
     AppOrchestrator --> YoloWorker
     AppOrchestrator --> StorageAdapter
-    AppOrchestrator --> CliController
     AppOrchestrator --> TliController
-    YoloWorker --> ModelManager
+    PollingWorker --> QueueTransport
+    MotionWorker --> QueueTransport
+    YoloWorker --> QueueTransport
 ```
 
-## 🔄 Processing Pipeline
+## 🔄 Processing Sequence
 
-1. Probe cameras and register active sources.
-2. Start polling worker at configured intervals.
-3. Run motion detection on incoming frames.
-4. Emit motion events to queue transport.
-5. Process events with YOLO worker.
-6. Persist outputs (image + JSON) through storage adapters.
+1. polling worker captures frames from configured sources
+2. motion worker applies background-subtraction detection per source
+3. YOLO worker processes motion events
+4. original + annotated + JSON artifacts are written
+5. storage adapter persists artifacts to target backend
+6. TLI/OpenCV surfaces are updated with live and processed state
 
-## 🗃️ Artifacts
+## 🧠 Motion Detection Model
 
-- Original frame snapshot
-- YOLO annotated frame
-- Detection JSON payload
-- Operational logs and telemetry
-- Live TLI camera preview buffers and panel logs
+Motion detection uses background subtraction (`MOG2`) with source-isolated state:
+
+- independent background model per camera
+- independent frame-shape tracking per camera
+- independent cooldown tracking per camera
+
+This avoids cross-camera contamination in multi-camera scenarios.
+
+## 🗃️ Artifact Lifecycle
+
+For each motion-triggered YOLO event, HorusEye produces:
+
+- `<timestamp>_original.jpg`
+- `<timestamp>_yolo.jpg` (regions + label + confidence)
+- `<timestamp>.json` (detection metadata)
+
+Artifacts are first generated in `storage/processed/<source>/`, then persisted by the configured storage adapter.
+
+## 🖥️ Runtime Visualization Model
+
+Runtime visualization is split into:
+
+- **TLI dashboard** for system state, configured camera list, processed metadata, and logs
+- **OpenCV camera windows** per camera with synchronized split view:
+  - left original frame
+  - right YOLO processed frame

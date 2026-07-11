@@ -35,7 +35,7 @@ class YoloWorker(threading.Thread):
         confidence: float,
         model_name: str | None = None,
         artifact_observer: (
-            Callable[[DetectionArtifact, np.ndarray, np.ndarray], None] | None
+            Callable[[DetectionArtifact, np.ndarray], None] | None
         ) = None,
         telemetry: TelemetryManager | None = None,
     ) -> None:
@@ -72,12 +72,10 @@ class YoloWorker(threading.Thread):
                 attributes={"source.id": motion_event.source_id},
             ):
                 try:
-                    artifact, original_frame, annotated_frame = self._process_motion_event(
-                        motion_event
-                    )
+                    artifact, annotated_frame = self._process_motion_event(motion_event)
                     self._storage_adapter.store(artifact)
                     if self._artifact_observer is not None:
-                        self._artifact_observer(artifact, original_frame, annotated_frame)
+                        self._artifact_observer(artifact, annotated_frame)
                 except (RuntimeError, ValueError, OSError):
                     self._logger.exception(
                         "YOLO processing failed for source %s.",
@@ -102,7 +100,7 @@ class YoloWorker(threading.Thread):
     def _process_motion_event(
         self,
         event: MotionEvent,
-    ) -> tuple[DetectionArtifact, np.ndarray, np.ndarray]:
+    ) -> tuple[DetectionArtifact, np.ndarray]:
         if self._model is None:
             raise RuntimeError("YOLO model is not initialized.")
         if not hasattr(cv2, "imwrite"):
@@ -150,7 +148,7 @@ class YoloWorker(threading.Thread):
             json_path=json_path,
             metadata=metadata,
         )
-        return artifact, event.frame, plotted
+        return artifact, plotted
 
     def _extract_detections(self, result: Any) -> list[Detection]:
         detections: list[Detection] = []

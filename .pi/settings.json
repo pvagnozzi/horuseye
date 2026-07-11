@@ -1,0 +1,6 @@
+{
+  "skills": [
+    ".pi/skills"
+  ],
+  "notes": "HorusEye AI Platform — project-local Pi configuration. Skills under .pi/skills/ are auto-loaded for this repo."
+}

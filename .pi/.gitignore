@@ -1,0 +1,9 @@
+# Ignore everything by default...
+*
+# ...except committed Pi project resources
+!.gitignore
+!settings.json
+!skills/
+!skills/**
+!extensions/
+!extensions/**

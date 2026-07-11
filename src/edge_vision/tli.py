@@ -121,7 +121,7 @@ class TliController:
         self._show_help_footer = show_help_footer
         self._console = Console(theme=_THEMES[theme_name], emoji=self._enable_emoji)
         self._frames_by_source: dict[str, np.ndarray] = {}
-        self._processed_frames: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        self._processed_frames: dict[str, np.ndarray] = {}
         self._preview_windows: set[str] = set()
         self._pipeline_events: deque[str] = deque(maxlen=200)
         self._processed_lines: deque[str] = deque(maxlen=120)
@@ -152,7 +152,6 @@ class TliController:
     def push_processed_result(
         self,
         artifact: DetectionArtifact,
-        original_frame: np.ndarray,
         annotated_frame: np.ndarray,
     ) -> None:
         detections = artifact.metadata.get("detections", [])
@@ -164,12 +163,11 @@ class TliController:
             f"| image={annotated} | json={json_path}"
         )
         with self._lock:
-            self._processed_frames[artifact.source_id] = (original_frame, annotated_frame)
+            self._processed_frames[artifact.source_id] = annotated_frame
             self._processed_lines.appendleft(line)
             self._pipeline_events.appendleft(
                 f"{artifact.source_id}: processed artifact ready at {time.strftime('%H:%M:%S')}"
             )
-        self._render_processed_preview(artifact.source_id)
 
     def render_once(self, status: TliStatus) -> None:
         self._console.print(self._compose_layout(status))
@@ -375,12 +373,11 @@ class TliController:
             processed_frames = dict(self._processed_frames)
         active_windows: set[str] = set()
         for source_id in sources:
-            frame = frames.get(source_id)
-            processed_pair = processed_frames.get(source_id)
-            if processed_pair is not None:
-                frame = self._compose_processed_preview(*processed_pair)
-            if frame is None:
+            original_frame = frames.get(source_id)
+            if original_frame is None:
                 continue
+            annotated_frame = processed_frames.get(source_id)
+            frame = self._compose_processed_preview(original_frame, annotated_frame)
             window_name = f"HorusEye Camera | {source_id}"
             active_windows.add(window_name)
             try:
@@ -403,23 +400,6 @@ class TliController:
                 self.append_log(f"Failed to close OpenCV window: {window_name}")
         self._preview_windows = active_windows
 
-    def _render_processed_preview(self, source_id: str) -> None:
-        if not self._enable_opencv_preview:
-            return
-        with self._lock:
-            pair = self._processed_frames.get(source_id)
-        if pair is None:
-            return
-        try:
-            preview_show(f"HorusEye Camera | {source_id}", self._compose_processed_preview(*pair))
-        except OpenCvPreviewError:
-            self._logger.exception("OpenCV processed preview failed and was disabled.")
-            self.append_log(
-                "OpenCV processed preview failed; continuing with terminal dashboard."
-            )
-            self._enable_opencv_preview = False
-            self._close_opencv_previews()
-
     def _close_opencv_previews(self) -> None:
         if not self._preview_windows:
             return
@@ -433,9 +413,11 @@ class TliController:
     def _compose_processed_preview(
         self,
         original_frame: np.ndarray,
-        annotated_frame: np.ndarray,
+        annotated_frame: np.ndarray | None,
     ) -> np.ndarray:
-        if original_frame.shape != annotated_frame.shape:
+        if annotated_frame is None:
+            annotated_frame = _empty_like(original_frame)
+        elif original_frame.shape != annotated_frame.shape:
             annotated_frame = _resize_like(annotated_frame, original_frame.shape)
         return np.concatenate([original_frame, annotated_frame], axis=1)
 
@@ -452,3 +434,7 @@ def _resize_like(frame: np.ndarray, target_shape: tuple[int, ...]) -> np.ndarray
     y_idx = np.linspace(0, frame.shape[0] - 1, target_height).astype(np.int32)
     x_idx = np.linspace(0, frame.shape[1] - 1, target_width).astype(np.int32)
     return frame[y_idx][:, x_idx]
+
+
+def _empty_like(frame: np.ndarray) -> np.ndarray:
+    return np.zeros_like(frame)

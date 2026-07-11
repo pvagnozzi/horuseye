@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import monotonic
 
 from edge_vision.config.schema import MotionSettings
@@ -18,9 +18,9 @@ class MotionDetector:
     """Configurable background subtraction based motion detector."""
 
     settings: MotionSettings
-    _background_subtractor: object | None = None
-    _frame_shape: tuple[int, int] | None = None
-    _last_detection_ts: float = 0.0
+    _background_subtractors: dict[str, object] = field(default_factory=dict)
+    _frame_shapes: dict[str, tuple[int, int]] = field(default_factory=dict)
+    _last_detection_ts: dict[str, float] = field(default_factory=dict)
 
     def detect(self, frame_event: FrameEvent) -> MotionEvent | None:
         if not hasattr(cv2, "cvtColor") or not hasattr(cv2, "createBackgroundSubtractorMOG2"):
@@ -31,18 +31,22 @@ class MotionDetector:
             kernel += 1
         gray = cv2.GaussianBlur(gray, (kernel, kernel), 0)
 
+        source_id = frame_event.source_id
         current_shape = gray.shape[:2]
-        if self._background_subtractor is None or self._frame_shape != current_shape:
-            self._background_subtractor = cv2.createBackgroundSubtractorMOG2(
+        subtractor = self._background_subtractors.get(source_id)
+        source_shape = self._frame_shapes.get(source_id)
+        if subtractor is None or source_shape != current_shape:
+            subtractor = cv2.createBackgroundSubtractorMOG2(
                 history=100,
                 varThreshold=max(self.settings.threshold, 16),
                 detectShadows=False,
             )
-            self._frame_shape = current_shape
-            self._background_subtractor.apply(gray, 1.0)
+            self._background_subtractors[source_id] = subtractor
+            self._frame_shapes[source_id] = current_shape
+            subtractor.apply(gray, 1.0)
             return None
 
-        threshold = self._background_subtractor.apply(gray, 0.0)
+        threshold = subtractor.apply(gray, 0.0)
         _, threshold = cv2.threshold(threshold, 200, 255, cv2.THRESH_BINARY)
         threshold = cv2.dilate(threshold, None, iterations=2)
         contours, _hierarchy = cv2.findContours(
@@ -57,8 +61,9 @@ class MotionDetector:
             return None
 
         now = monotonic()
-        if (now - self._last_detection_ts) < self.settings.cooldown_seconds:
+        last_detection = self._last_detection_ts.get(source_id, 0.0)
+        if (now - last_detection) < self.settings.cooldown_seconds:
             return None
 
-        self._last_detection_ts = now
-        return MotionEvent(source_id=frame_event.source_id, frame=frame_event.frame)
+        self._last_detection_ts[source_id] = now
+        return MotionEvent(source_id=source_id, frame=frame_event.frame)

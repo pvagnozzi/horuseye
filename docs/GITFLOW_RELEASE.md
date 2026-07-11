@@ -2,41 +2,47 @@
 
 ## 🎯 Purpose
 
-Define a single, deterministic branch/version/release policy for all contributors.
+Document the branch model, versioning rules, and release outputs for HorusEye.
 
 ## 📌 Summary
 
-- Primary branches: `main`, `dev`, `stable`
-- Semantic versioning via GitVersion (`GitVersion.yml`)
-- Automated release pipeline at merged PR close
+HorusEye follows GitFlow with automated CI/CD:
+
+- PRs are validated on open/update
+- merged PRs trigger platform builds and release publication
+- GitVersion provides the semantic version and auto-incremented build metadata
+
+## 📚 Index
+
+1. Branch model
+2. Versioning rules
+3. Build numbering
+4. Release outputs
 
 ## 🌱 Branch Model
 
-1. `main`
-   - Production-ready line.
-   - Patch increments by default.
-   - Release tags are produced from merged pull requests.
-2. `dev`
-   - Integration branch for ongoing features.
-   - Produces `alpha` pre-release versions.
-3. `stable`
-   - Release hardening branch.
-   - Produces `rc` pre-release versions.
+| Branch | Role | Version behavior |
+| --- | --- | --- |
+| `main` | Production line | Patch releases |
+| `dev` | Integration line | Minor + `alpha` pre-releases |
+| `stable` | Release hardening | Patch + `rc` pre-releases |
+| `feature/*` | Feature work | Inherited increment |
+| `hotfix/*` | Urgent fixes | Patch + `beta` pre-releases |
+| `pull/*` / `pr/*` | Pull request branches | Inherited increment + `pr` label |
 
 ## 🔢 Versioning Rules
 
-- GitVersion computes semantic version from branch + commit history.
-- Tag format: `v<SemVer>`.
-- PR release workflow uses computed `SemVer` unless manually overridden through workflow dispatch.
+- GitVersion reads branch name, commit history, and tag prefix.
+- Release tags use `v<SemVer>`.
+- Build metadata is auto-incremented through branch weights and the configured file-version format.
+- The release workflow uses GitVersion output unless a manual override is provided.
 
 ## 🏗️ Release Outputs
 
-At release execution, pipeline builds:
+When a merged PR reaches the release workflow, HorusEye builds:
 
-- one-file executable (PyInstaller) for Windows
-- one-file executable (PyInstaller) for Linux
-- one-file executable (PyInstaller) for macOS
-- setup installers for each platform
+- Windows one-file executable and installer
+- Linux one-file executable and installer
+- macOS one-file executable and installer
 
-Artifacts are attached to GitHub Release.
-
+All artifacts are attached to the GitHub Release for the computed version.

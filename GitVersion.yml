@@ -1,32 +1,40 @@
 mode: ContinuousDeployment
 next-version: 0.1.0
 tag-prefix: '[vV]'
+commit-message-incrementing: Enabled
+assembly-file-versioning-format: '{Major}.{Minor}.{Patch}.{WeightedPreReleaseNumber}'
+assembly-informational-format: '{FullSemVer}+{ShortSha}'
 branches:
   main:
     regex: ^main$
     increment: Patch
     is-main-branch: true
     label: ''
+    pre-release-weight: 60000
   dev:
     regex: ^dev$
     increment: Minor
     label: alpha
+    pre-release-weight: 50000
   stable:
     regex: ^stable$
     increment: Patch
     label: rc
+    pre-release-weight: 55000
   feature:
     regex: ^feature[/-]
     increment: Inherit
     label: useBranchName
+    pre-release-weight: 30000
   hotfix:
     regex: ^hotfix[/-]
     increment: Patch
     label: beta
+    pre-release-weight: 40000
   pull-request:
     regex: ^(pull|pr)[/-]
     increment: Inherit
     label: pr
+    pre-release-weight: 20000
 ignore:
   sha: []
-

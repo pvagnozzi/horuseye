@@ -182,7 +182,7 @@ jobs:
       - name: Upload platform artifact
         uses: actions/upload-artifact@v4
         with:
-          name: horuseye-${{ matrix.target }}
+          name: horuseye-${{ needs.prepare.outputs.version }}-${{ matrix.target }}
           path: release-artifacts/*
 
   release:

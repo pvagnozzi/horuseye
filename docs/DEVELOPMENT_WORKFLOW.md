@@ -1,50 +1,74 @@
-# 🛠️ Development Workflow and Script Alignment
+# 🛠️ Development Workflow
 
 ## 🎯 Purpose
 
-Keep developer scripts behaviorally aligned across Windows, Linux, and macOS.
+Define the day-to-day engineering flow for HorusEye across feature work, validation, and release.
 
 ## 📌 Summary
 
-- Every deploy script exposes a clear synopsis and `--help`.
-- Every platform wrapper dispatches the same centralized orchestrator.
-- Hooks validate script alignment and quality gates before commit.
+HorusEye uses a GitFlow branch model with two automated CI/CD paths:
 
-## 🔄 Cross-Platform Release Command
+- **PR open/update** → lint, version computation, and test execution
+- **Merged PR close** → multi-platform packaging and GitHub Release publication
 
-All deploy wrappers trigger the same workflow (`release-on-pr-close.yml`) for **all targets** by default:
+## 📚 Index
 
-- Windows: `pwsh -File scripts/windows/deploy-release.ps1`
-- Linux: `bash scripts/linux/deploy-release.sh`
-- macOS: `bash scripts/macos/deploy-release.sh`
+1. Branch model
+2. Local development flow
+3. Pull request pipeline
+4. Release pipeline
+5. GitVersion build numbering
 
-Optional common arguments:
+## 🌿 Branch Model
 
-- `--targets all|windows|linux|macos[,..]`
-- `--ref <branch/tag/SHA>`
-- `--workflow <workflow-file>`
+Primary branches:
 
-## 🪝 Hooks
+- `main` for production-ready changes
+- `dev` for integration work
+- `stable` for release hardening
 
-Install hooks:
+Supporting branches:
 
-- Linux: `bash scripts/linux/install-hooks.sh`
-- macOS: `bash scripts/macos/install-hooks.sh`
-- Windows: `pwsh -File scripts/windows/install-hooks.ps1`
+- `feature/*`
+- `hotfix/*`
+- `pull/*` / `pr/*`
 
-Configured hooks:
+## 🔄 Local Development Flow
 
-1. `pre-commit`
-   - validates script alignment
-   - runs Ruff
-   - runs pytest
-2. `commit-msg`
-   - enforces conventional commit subject format
+1. Work from a feature branch.
+2. Sync against `dev` or `stable` as appropriate.
+3. Run `uv sync --extra dev`.
+4. Run `uv run pytest` and `uv run ruff check src tests scripts`.
+5. Open a PR for CI validation.
 
-## ✅ Quality Gates in CI
+## 🧪 Pull Request Pipeline
 
-PR workflow runs:
+`pr-tests.yml` runs automatically on PR open, reopen, synchronize, and ready-for-review:
 
-1. script alignment validation
-2. lint (Ruff)
-3. full test suite (pytest)
+1. checkout full history
+2. compute GitVersion
+3. validate script alignment
+4. run Ruff
+5. run the full test suite
+
+## 🚀 Release Pipeline
+
+`release-on-pr-close.yml` runs when a PR is merged and closed:
+
+1. compute release version with GitVersion
+2. build Windows, Linux, and macOS executables
+3. package platform installers
+4. publish artifacts to GitHub Release
+
+## 🔢 GitVersion Build Numbering
+
+GitVersion is configured for continuous deployment with branch-specific weights and file-version formatting. This gives every build a monotonically increasing version component while preserving GitFlow semantics.
+
+## ✅ Quality Gates
+
+No merge should bypass:
+
+- style checks
+- automated tests
+- version computation
+- release packaging validation

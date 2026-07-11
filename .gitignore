@@ -16,6 +16,12 @@ models/
 config/settings.toml
 .idea/
 .vscode/
+
+# Pi agent runtime — keep settings.json, skills/, extensions/ tracked
+.pi/npm/
+.pi/sessions/
+.pi/tmp/
+.pi/zero-resume.md
 .DS_Store
 Thumbs.db
 *.log

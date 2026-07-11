@@ -191,13 +191,12 @@ class AppOrchestrator:
     def _make_tli_artifact_observer(
         self,
         controller: TliController,
-    ) -> Callable[[DetectionArtifact, np.ndarray, np.ndarray], None]:
+    ) -> Callable[[DetectionArtifact, np.ndarray], None]:
         def _observer(
             artifact: DetectionArtifact,
-            original_frame: np.ndarray,
             annotated_frame: np.ndarray,
         ) -> None:
-            controller.push_processed_result(artifact, original_frame, annotated_frame)
+            controller.push_processed_result(artifact, annotated_frame)
 
         return _observer
 

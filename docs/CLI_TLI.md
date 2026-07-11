@@ -1,35 +1,48 @@
-# 🖥️ HorusEye CLI and TLI Guide
+# 🖥️ HorusEye CLI and TLI
 
 ## 🎯 Purpose
 
-Document the runtime interaction modes for HorusEye: automation-first CLI and interactive multi-window TLI.
+Define the operational contract for HorusEye runtime modes and user interaction surfaces.
 
 ## 📌 Summary
 
-HorusEye starts in **TLI mode by default** when no CLI overrides are provided.  
-Use CLI mode for headless automation and scripted execution.
+HorusEye provides:
 
-## 🚀 CLI Usage
+- **CLI mode** for automation and headless execution
+- **TLI mode** for interactive monitoring with per-camera OpenCV visualization
+
+When no runtime override is provided, HorusEye defaults to **TLI mode**.
+
+## 📚 Index
+
+1. Runtime modes
+2. CLI usage
+3. TLI layout
+4. OpenCV camera visualization
+5. Operational controls
+
+## 🚀 Runtime Modes
+
+| Mode | Primary usage | Output |
+| --- | --- | --- |
+| `cli` | Service / automation / scripts | Structured logs only |
+| `tli` | Interactive operations | Rich terminal dashboard + OpenCV windows |
+
+## 🧾 CLI Usage
 
 ```bash
 uv run horuseye --mode cli --config config/settings.toml
 ```
 
-### CLI Options
+### CLI options
 
-1. `--config <path>`: configuration file path (default `config/settings.toml`)
-2. `--mode cli|tli`: explicit runtime mode override
+1. `--config <path>`: settings file path (default `config/settings.toml`)
+2. `--mode cli|tli`: explicit runtime mode
 3. `--yolo-model <model>`: YOLO model override
 4. `--poll-interval <seconds>`: polling cadence override
-5. `--probe`: force camera probing and save discovered sources
+5. `--probe`: force camera probing and persist discovered sources
 
-## 🎛️ TLI Usage
-
-```bash
-uv run horuseye --mode tli
-```
-
-### TLI Window Layout
+## 🎛️ TLI Layout
 
 ```mermaid
 flowchart TB
@@ -37,21 +50,28 @@ flowchart TB
     B[Main Body]
     L[Bottom Runtime Log Window]
     H --> B --> L
-    B --> S[Status Panel]
-    B --> C[Live Camera Center]
-    B --> P[Pipeline Events Panel]
+    B --> S[Runtime Status]
+    B --> C[Configured Camera List]
+    B --> P[Pipeline and Processed Events]
 ```
 
-### TLI Features
+### TLI behavior
 
-- Animated ASCII-art HorusEye logo
-- Modern `holo-vision` theme
-- Center live camera previews in real time
-- Dedicated panel buffers (independent scroll streams)
-- Bottom live log panel for operational visibility
+- shows only configured camera entries (`cfg-*`) in the runtime panel
+- keeps panel buffers independent (status, events, logs)
+- renders runtime logs in the bottom panel
 
-## 🎨 Branding and Build Assets
+## 🎥 OpenCV Camera Visualization
 
-- Logo: `assets/branding/horuseye-logo.svg`
-- Windows icon for PyInstaller: `assets/branding/horuseye.ico`
-- Linux/macOS icon for PyInstaller: `assets/branding/horuseye.png`
+For each configured camera, HorusEye opens one OpenCV window with synchronized split view:
+
+- **left half**: latest original frame
+- **right half**: latest YOLO-annotated frame (bounding regions + label + confidence)
+
+If no YOLO output is available yet, the right half remains empty until the first processed frame is produced.
+
+## ⚙️ Operational Controls
+
+- stop runtime with `Ctrl+C`
+- configure TLI behavior from `[tli]` in `config/settings.toml`
+- enable/disable OpenCV preview with `tli.enable_opencv_preview`

@@ -26,11 +26,11 @@
 
 ## 🔖 Git Tags and Versioning
 
-- GitVersion is configured in `GitVersion.yml` with GitFlow branches:
+- GitVersion is configured in `GitVersion.yml` with GitFlow branches and auto-incremented build metadata:
   - `main` → stable patch releases
   - `dev` → alpha pre-releases
   - `stable` → rc pre-releases
-- Release tags are generated as `v<SemVer>` by GitHub Actions release pipeline.
+- Release tags are generated as `v<SemVer>` by the release pipeline.
 
 ## 🗂️ Repository Layout
 
@@ -97,7 +97,7 @@ The HorusEye TLI now includes:
 
 ## 🚀 CI/CD
 
-1. `pr-tests.yml` runs lint, type-check, tests on every PR open/update.
+1. `pr-tests.yml` runs on PR open/update and executes GitVersion, lint, and tests.
 2. `release-on-pr-close.yml` runs on merged PR close and publishes:
    - PyInstaller onefile executables for Windows/Linux/macOS
    - setup installers for all supported platforms

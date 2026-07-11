@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -22,6 +24,24 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --extra dev
+
+      - name: Setup GitVersion
+        uses: gittools/actions/gitversion/setup@v3
+        with:
+          versionSpec: "5.x"
+
+      - name: Execute GitVersion
+        id: gitversion
+        uses: gittools/actions/gitversion/execute@v3
+        with:
+          useConfigFile: true
+
+      - name: Publish build version
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "GitVersion: ${{ steps.gitversion.outputs.FullSemVer }}"
+          echo "Build metadata: ${{ steps.gitversion.outputs.WeightedPreReleaseNumber }}"
 
       - name: Validate script alignment
         run: uv run python scripts/hooks/validate_scripts.py

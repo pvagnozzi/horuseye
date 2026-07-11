@@ -41,3 +41,26 @@ def test_motion_detector_handles_frame_size_change() -> None:
     resized = np.zeros((32, 32, 3), dtype=np.uint8)
     assert detector.detect(FrameEvent(source_id="cam-0", frame=first)) is None
     assert detector.detect(FrameEvent(source_id="cam-0", frame=resized)) is None
+
+
+def test_motion_detector_keeps_independent_state_per_camera() -> None:
+    settings = MotionSettings(
+        threshold=10,
+        min_area=10,
+        cooldown_seconds=0.0,
+        gaussian_blur_kernel=3,
+    )
+    detector = MotionDetector(settings)
+
+    base_a = np.zeros((64, 64, 3), dtype=np.uint8)
+    moved_a = base_a.copy()
+    moved_a[8:28, 8:28] = 255
+
+    base_b = np.zeros((64, 64, 3), dtype=np.uint8)
+    moved_b = base_b.copy()
+    moved_b[16:36, 16:36] = 255
+
+    assert detector.detect(FrameEvent(source_id="cam-a", frame=base_a)) is None
+    assert detector.detect(FrameEvent(source_id="cam-b", frame=base_b)) is None
+    assert detector.detect(FrameEvent(source_id="cam-a", frame=moved_a)) is not None
+    assert detector.detect(FrameEvent(source_id="cam-b", frame=moved_b)) is not None
