@@ -22,12 +22,8 @@ dev = [
   "pyinstaller>=6.9.0",
   "types-requests>=2.32.0.20250602",
 ]
-ai = [
-  "tensorflow>=2.16.0; python_version < '3.14'",
-]
-remote = [
-  "requests>=2.32.0",
-]
+ai = ["tensorflow>=2.16.0; python_version < '3.14'"]
+remote = ["requests>=2.32.0"]
 telemetry = [
   "opentelemetry-api>=1.27.0",
   "opentelemetry-sdk>=1.27.0",
@@ -67,3 +63,4 @@ follow_imports = "skip"
 module = ["numpy", "numpy.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
+ignore_errors = true          # numpy 2.x stubs use Python 3.12 type-alias syntax

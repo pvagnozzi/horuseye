@@ -22,6 +22,7 @@ config/settings.toml
 .pi/sessions/
 .pi/tmp/
 .pi/zero-resume.md
+.crew/
 .DS_Store
 Thumbs.db
 *.log
