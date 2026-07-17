@@ -33,7 +33,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 Push-Location $repoRoot
 try {
-    uv run python scripts\release\release_orchestrator.py `
+    uv run python scripts\python\release_orchestrator.py `
         --targets $Targets `
         --ref $Ref `
         --workflow $Workflow
@@ -41,4 +41,3 @@ try {
 finally {
     Pop-Location
 }
-

@@ -54,8 +54,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 cd "${REPO_ROOT}"
-uv run python scripts/release/release_orchestrator.py \
+uv run python scripts/python/release_orchestrator.py \
   --targets "${targets}" \
   --ref "${ref}" \
   --workflow "${workflow}"
-

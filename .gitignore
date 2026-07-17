@@ -15,7 +15,9 @@ storage/
 models/
 config/settings.toml
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
 
 # Pi agent runtime — keep settings.json, skills/, extensions/ tracked
 .pi/npm/

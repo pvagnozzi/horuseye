@@ -1,0 +1,50 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "HorusEye — run (F5)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "edge_vision",
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src"
+      },
+      "args": ["--mode", "cli"],
+      "justMyCode": false,
+      "preLaunchTask": "ensure-venv",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "HorusEye — CLI mode",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "edge_vision",
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src"
+      },
+      "args": ["--mode", "cli"],
+      "justMyCode": false,
+      "preLaunchTask": "ensure-venv",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "HorusEye — pytest (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src"
+      },
+      "args": ["-v", "--no-header"],
+      "justMyCode": false,
+      "preLaunchTask": "ensure-venv",
+      "console": "integratedTerminal"
+    }
+  ]
+}
