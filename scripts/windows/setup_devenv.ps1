@@ -8,6 +8,7 @@ Idempotent Windows development environment bootstrap for HorusEye.
 🛠️ Installs and configures:
 - Visual Studio Code
 - Docker Desktop (default) or Podman Desktop
+- Node.js + npm + devcontainer CLI
 - Oh My Posh + M365Princess theme
 - WSL with Ubuntu
 - Hyper-V support
@@ -104,6 +105,33 @@ function Ensure-WindowsFeature {
     Write-Step "Enabling $FeatureName..."
     Enable-WindowsOptionalFeature -Online -FeatureName $FeatureName -All -NoRestart | Out-Null
     Write-Ok "$FeatureName enabled."
+}
+
+function Ensure-DevcontainerCli {
+    if (Get-Command devcontainer -ErrorAction SilentlyContinue) {
+        Write-Ok "devcontainer CLI is already installed."
+        return
+    }
+
+    Ensure-WingetPackage -Id "OpenJS.NodeJS.LTS"
+    $npmCmd = $null
+    $npmCommand = Get-Command npm -ErrorAction SilentlyContinue
+    if ($null -ne $npmCommand) {
+        $npmCmd = $npmCommand.Source
+    }
+    if ([string]::IsNullOrWhiteSpace($npmCmd)) {
+        $candidate = Join-Path $env:ProgramFiles "nodejs\npm.cmd"
+        if (Test-Path $candidate) {
+            $npmCmd = $candidate
+        }
+        else {
+            throw "npm not found after Node.js installation."
+        }
+    }
+
+    Write-Step "Installing devcontainer CLI..."
+    & $npmCmd install -g @devcontainers/cli
+    Write-Ok "devcontainer CLI installed."
 }
 
 function Ensure-WSLUbuntu {
@@ -216,6 +244,7 @@ else {
     Ensure-WingetPackage -Id "RedHat.Podman-Desktop"
 }
 Ensure-WingetPackage -Id "JanDeDobbeleer.OhMyPosh"
+Ensure-DevcontainerCli
 
 Write-Step "Upgrading installed packages with winget..."
 winget upgrade --all --silent --accept-source-agreements --accept-package-agreements

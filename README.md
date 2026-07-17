@@ -43,6 +43,38 @@ scripts/    -> setup/build scripts by OS
 .github/    -> CI/CD workflows and Copilot instructions
 ```
 
+## 🧰 Development Environment Setup
+
+Use the idempotent setup scripts:
+
+- Linux: `bash scripts/linux/setup_devenv.sh`
+- macOS: `bash scripts/macos/setup_devenv.sh`
+- Windows: `pwsh -File scripts/windows/setup_devenv.ps1`
+- Windows PowerShell bootstrap: `scripts\windows\install-powershell.bat`
+
+Container engine selection is supported:
+
+- Linux/macOS: `--container-engine docker|podman`
+- Windows: `-ContainerEngine docker|podman`
+
+Installed/configured tooling:
+
+- Visual Studio Code
+- Docker (default) or Podman
+- devcontainer CLI
+- Oh My Posh with `M365Princess` theme
+- Windows only: WSL (Ubuntu) + Hyper-V support
+
+## 📦 Dependency Files
+
+- `requirements.txt` → runtime dependencies
+- `requirements-dev.txt` → development dependencies (`-r requirements.txt` + dev tools)
+
+For devcontainer lifecycle, dependency setup is managed by:
+
+- `.devcontainer/scripts/setup_env.sh`
+- `.devcontainer/scripts/setup-dev.sh`
+
 ## 🏗️ High-Level Workflow
 
 ```mermaid
@@ -97,7 +129,7 @@ The HorusEye TLI now includes:
 
 ## 🚀 CI/CD
 
-1. `pr-tests.yml` runs on PR open/update and executes GitVersion, lint, and tests.
+1. `pr-tests.yml` runs on PR open/update and executes GitVersion, script validation, lint, and tests.
 2. `release-on-pr-close.yml` runs on merged PR close and publishes:
    - PyInstaller onefile executables for Windows/Linux/macOS
    - setup installers for all supported platforms
@@ -112,6 +144,30 @@ Install hooks once per clone:
 - Windows: `pwsh -File scripts/windows/install-hooks.ps1`
 
 Hooks enforce script alignment, linting, typing, and tests before commit.
+
+Validation and release orchestration Python scripts are under `scripts/python/`.
+
+## 🧪 Local Tests in Devcontainer
+
+Run tests inside devcontainer and generate reports in `reports/tests`:
+
+- Linux: `bash scripts/linux/run-tests.sh`
+- macOS: `bash scripts/macos/run-tests.sh`
+- Windows: `pwsh -File scripts/windows/run-tests.ps1`
+
+Generated reports:
+
+- `reports/tests/junit.xml`
+- `reports/tests/coverage.xml`
+- `reports/tests/pytest.log`
+
+## 📦 Local Release Dispatch in Devcontainer
+
+Deploy wrappers execute release dispatch from devcontainer (not host runtime):
+
+- Linux: `bash scripts/linux/deploy-release.sh`
+- macOS: `bash scripts/macos/deploy-release.sh`
+- Windows: `pwsh -File scripts/windows/deploy-release.ps1`
 
 ## 📈 Logging, Telemetry, and Modern TLI
 

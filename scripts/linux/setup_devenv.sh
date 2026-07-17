@@ -32,6 +32,7 @@ DESCRIPTION
   Installs:
     - Visual Studio Code
     - Docker (default) or Podman
+    - Node.js + npm + devcontainer CLI
     - Oh My Posh
   Configures your default shell profile with Oh My Posh + M365Princess theme.
 
@@ -189,6 +190,36 @@ ensure_container_engine() {
   log_ok "Podman installed."
 }
 
+ensure_devcontainer_cli() {
+  if command -v devcontainer >/dev/null 2>&1; then
+    log_ok "devcontainer CLI is already installed."
+    return
+  fi
+
+  local pkg_mgr
+  pkg_mgr="$(detect_pkg_manager)"
+  log_info "Installing Node.js + npm for devcontainer CLI..."
+  case "${pkg_mgr}" in
+    apt)
+      run_privileged apt-get update
+      run_privileged apt-get install -y nodejs npm
+      ;;
+    dnf)
+      run_privileged dnf install -y nodejs npm
+      ;;
+    pacman)
+      run_privileged pacman -Syu --noconfirm nodejs npm
+      ;;
+    *)
+      log_err "Unsupported package manager for Node.js/npm install."
+      exit 1
+      ;;
+  esac
+
+  run_privileged npm install -g @devcontainers/cli
+  log_ok "devcontainer CLI installed."
+}
+
 ensure_oh_my_posh() {
   if command -v oh-my-posh >/dev/null 2>&1; then
     log_ok "Oh My Posh is already installed."
@@ -238,5 +269,6 @@ ensure_oh_my_posh() {
 echo -e "${C_BOLD}🚀 HorusEye Linux Dev Environment Setup${C_RESET}"
 ensure_vscode
 ensure_container_engine
+ensure_devcontainer_cli
 ensure_oh_my_posh
 log_ok "Setup completed successfully."

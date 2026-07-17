@@ -15,9 +15,12 @@ HorusEye uses a GitFlow branch model with two automated CI/CD paths:
 
 1. Branch model
 2. Local development flow
-3. Pull request pipeline
-4. Release pipeline
-5. GitVersion build numbering
+3. Development environment bootstrap
+4. Dependency model
+5. Local test execution in devcontainer
+6. Pull request pipeline
+7. Release pipeline
+8. GitVersion build numbering
 
 ## 🌿 Branch Model
 
@@ -37,9 +40,51 @@ Supporting branches:
 
 1. Work from a feature branch.
 2. Sync against `dev` or `stable` as appropriate.
-3. Run `uv sync --extra dev`.
+3. Run OS bootstrap script:
+   - Linux: `bash scripts/linux/setup_devenv.sh`
+   - macOS: `bash scripts/macos/setup_devenv.sh`
+   - Windows: `pwsh -File scripts/windows/setup_devenv.ps1`
 4. Run `uv run pytest` and `uv run ruff check src tests scripts`.
 5. Open a PR for CI validation.
+
+## 🧰 Development Environment Bootstrap
+
+Bootstrap scripts are idempotent and include help/synopsis, colored output, and privilege elevation where required.
+
+- Linux/macOS: install VS Code, Docker (default) or Podman, Node.js/npm, devcontainer CLI, Oh My Posh + `M365Princess`
+- Windows: install VS Code, Docker Desktop (default) or Podman Desktop, Node.js/npm, devcontainer CLI, Oh My Posh, WSL Ubuntu, Hyper-V
+- Windows PowerShell installer: `scripts\windows\install-powershell.bat`
+
+Container engine selection:
+
+- Linux/macOS: `--container-engine docker|podman`
+- Windows: `-ContainerEngine docker|podman`
+
+## 📦 Dependency Model
+
+Dependencies are split into:
+
+- `requirements.txt` for runtime/base packages
+- `requirements-dev.txt` for development tools (includes runtime via `-r requirements.txt`)
+
+Devcontainer setup is executed via:
+
+- `.devcontainer/scripts/setup_env.sh`
+- `.devcontainer/scripts/setup-dev.sh`
+
+## 🧪 Local Test Execution in Devcontainer
+
+Use OS wrappers to run tests inside devcontainer and write reports under `reports/tests`:
+
+- Linux: `bash scripts/linux/run-tests.sh`
+- macOS: `bash scripts/macos/run-tests.sh`
+- Windows: `pwsh -File scripts/windows/run-tests.ps1`
+
+Output reports:
+
+- `reports/tests/junit.xml`
+- `reports/tests/coverage.xml`
+- `reports/tests/pytest.log`
 
 ## 🧪 Pull Request Pipeline
 
@@ -47,7 +92,7 @@ Supporting branches:
 
 1. checkout full history
 2. compute GitVersion
-3. validate script alignment
+3. validate script alignment via `scripts/python/validate_scripts.py`
 4. run Ruff
 5. run the full test suite
 
@@ -59,6 +104,8 @@ Supporting branches:
 2. build Windows, Linux, and macOS executables
 3. package platform installers
 4. publish artifacts to GitHub Release
+
+Local release wrappers (`scripts/*/deploy-release.*`) dispatch the release workflow from inside the devcontainer instead of the host runtime.
 
 ## 🔢 GitVersion Build Numbering
 

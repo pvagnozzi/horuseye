@@ -13,7 +13,7 @@ SYNOPSIS
   deploy-release.sh [--targets all|windows|linux|macos[,..]] [--ref <git-ref>] [--workflow <file>]
 
 DESCRIPTION
-  Trigger the GitHub Actions release workflow for all supported platforms from macOS host.
+  Trigger the GitHub Actions release workflow from inside the devcontainer.
 
 OPTIONS
   --targets   Comma-separated targets. Default: all
@@ -54,7 +54,17 @@ while [[ $# -gt 0 ]]; do
 done
 
 cd "${REPO_ROOT}"
-uv run python scripts/python/release_orchestrator.py \
-  --targets "${targets}" \
-  --ref "${ref}" \
-  --workflow "${workflow}"
+if ! command -v devcontainer >/dev/null 2>&1; then
+  echo "ERROR: 'devcontainer' CLI is required." >&2
+  echo "Install with: npm install -g @devcontainers/cli" >&2
+  exit 2
+fi
+
+devcontainer up --workspace-folder "${REPO_ROOT}" >/dev/null
+
+cmd=(uv run python scripts/python/release_orchestrator.py --targets "${targets}" --workflow "${workflow}")
+if [[ -n "${ref}" ]]; then
+  cmd+=(--ref "${ref}")
+fi
+
+devcontainer exec --workspace-folder "${REPO_ROOT}" "${cmd[@]}"
