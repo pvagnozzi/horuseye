@@ -452,14 +452,6 @@ dependencies = [
 ai = [
     { name = "tensorflow", marker = "python_full_version < '3.14'" },
 ]
-dev = [
-    { name = "mypy" },
-    { name = "pyinstaller" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-    { name = "types-requests" },
-]
 remote = [
     { name = "requests" },
 ]
@@ -469,25 +461,39 @@ telemetry = [
     { name = "opentelemetry-sdk" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pyinstaller" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "ruff" },
+    { name = "types-requests" },
+]
+
 [package.metadata]
 requires-dist = [
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.14.0" },
     { name = "numpy", specifier = ">=1.26.0" },
     { name = "opencv-python-headless", specifier = ">=4.10.0.84" },
     { name = "opentelemetry-api", marker = "extra == 'telemetry'", specifier = ">=1.27.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'telemetry'", specifier = ">=1.27.0" },
     { name = "opentelemetry-sdk", marker = "extra == 'telemetry'", specifier = ">=1.27.0" },
-    { name = "pyinstaller", marker = "extra == 'dev'", specifier = ">=6.9.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0.0" },
     { name = "requests", marker = "extra == 'remote'", specifier = ">=2.32.0" },
     { name = "rich", specifier = ">=13.7.1" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5.0" },
     { name = "tensorflow", marker = "python_full_version < '3.14' and extra == 'ai'", specifier = ">=2.16.0" },
-    { name = "types-requests", marker = "extra == 'dev'", specifier = ">=2.32.0.20250602" },
     { name = "ultralytics", specifier = ">=8.3.0" },
 ]
-provides-extras = ["dev", "ai", "remote", "telemetry"]
+provides-extras = ["ai", "remote", "telemetry"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.14.0" },
+    { name = "pyinstaller", specifier = ">=6.9.0" },
+    { name = "pytest", specifier = ">=8.3.0" },
+    { name = "pytest-cov", specifier = ">=5.0.0" },
+    { name = "ruff", specifier = ">=0.5.0" },
+    { name = "types-requests", specifier = ">=2.32.0.20250602" },
+]
 
 [[package]]
 name = "filelock"

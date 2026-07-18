@@ -4,6 +4,10 @@
     "dockerfile": "Dockerfile"
   },
   "postCreateCommand": "bash .devcontainer/scripts/setup-dev.sh",
+  "postStartCommand": "bash .devcontainer/scripts/setup-dev.sh",
+  "remoteEnv": {
+    "UV_LINK_MODE": "copy"
+  },
   "customizations": {
     "vscode": {
       "settings": {
