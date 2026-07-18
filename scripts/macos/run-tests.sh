@@ -6,7 +6,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-REPORTS_DIR="${REPO_ROOT}/reports/tests"
 
 print_help() {
   cat <<'EOF'
@@ -14,10 +13,8 @@ SYNOPSIS
   run-tests.sh [--help]
 
 DESCRIPTION
-  Run tests inside the devcontainer and generate reports under reports/tests:
-    - junit.xml
-    - coverage.xml
-    - pytest.log
+  Run tests inside an ephemeral Docker container.
+  The repository is mounted read-only and no host artifacts are created.
 
 OPTIONS
   -h, --help  Show this help message
@@ -29,22 +26,26 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   exit 0
 fi
 
-cd "${REPO_ROOT}"
-if ! command -v devcontainer >/dev/null 2>&1; then
-  echo "ERROR: 'devcontainer' CLI is required." >&2
-  echo "Install with: npm install -g @devcontainers/cli" >&2
+if ! command -v docker >/dev/null 2>&1; then
+  echo "ERROR: 'docker' CLI is required." >&2
   exit 2
 fi
 
-mkdir -p "${REPORTS_DIR}"
-devcontainer up --workspace-folder "${REPO_ROOT}" >/dev/null
-devcontainer exec --workspace-folder "${REPO_ROOT}" bash -lc '
+docker run --rm \
+  --volume "${REPO_ROOT}:/repo:ro" \
+  --workdir / \
+  --entrypoint bash \
+  python:3.11-slim \
+  -lc '
   set -euo pipefail
-  mkdir -p reports/tests
-  uv run pytest \
-    --junitxml=reports/tests/junit.xml \
-    --cov=src/edge_vision \
-    --cov-report=xml:reports/tests/coverage.xml \
-    --cov-report=term-missing \
-    2>&1 | tee reports/tests/pytest.log
+  apt-get update >/dev/null
+  apt-get install -y --no-install-recommends curl >/dev/null
+  rm -rf /var/lib/apt/lists/*
+  curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null
+  export PATH="$HOME/.local/bin:$PATH"
+  mkdir -p /workspace
+  cp -a /repo/. /workspace
+  cd /workspace
+  uv sync --extra dev
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest
 '

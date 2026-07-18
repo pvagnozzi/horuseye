@@ -5,7 +5,7 @@
 Trigger cross-platform release pipeline (windows, linux, macos) from Windows host.
 
 .DESCRIPTION
-Dispatches GitHub Actions release workflow with selected targets from inside devcontainer.
+Dispatches GitHub Actions release workflow with selected targets from an ephemeral Docker container.
 Default target set is all platforms.
 
 .PARAMETER Targets
@@ -31,27 +31,39 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
-Push-Location $repoRoot
-try {
-    if (-not (Get-Command devcontainer -ErrorAction SilentlyContinue)) {
-        throw "devcontainer CLI is required. Install with: npm install -g @devcontainers/cli"
-    }
 
-    devcontainer up --workspace-folder $repoRoot | Out-Null
-
-    $arguments = @(
-        "exec",
-        "--workspace-folder", "$repoRoot",
-        "uv", "run", "python", "scripts/python/release_orchestrator.py",
-        "--targets", $Targets,
-        "--workflow", $Workflow
-    )
-    if (-not [string]::IsNullOrWhiteSpace($Ref)) {
-        $arguments += @("--ref", $Ref)
-    }
-
-    & devcontainer @arguments
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    throw "Docker CLI is required."
 }
-finally {
-    Pop-Location
+
+$containerScript = @'
+set -euo pipefail
+if [ -z "${GH_TOKEN:-}" ] && [ -z "${GITHUB_TOKEN:-}" ]; then
+  echo "ERROR: set GH_TOKEN or GITHUB_TOKEN in host environment before running this script." >&2
+  exit 2
+fi
+if [ -n "${REF:-}" ]; then
+  gh workflow run "${WORKFLOW}" -f "targets=${TARGETS}" --ref "${REF}"
+else
+  gh workflow run "${WORKFLOW}" -f "targets=${TARGETS}"
+fi
+'@
+
+$dockerArgs = @(
+    "run", "--rm",
+    "--volume", "${repoRoot}:/repo:ro",
+    "--workdir", "/repo",
+    "--env", "GH_TOKEN=$($env:GH_TOKEN)",
+    "--env", "GITHUB_TOKEN=$($env:GITHUB_TOKEN)",
+    "--env", "TARGETS=$Targets",
+    "--env", "REF=$Ref",
+    "--env", "WORKFLOW=$Workflow",
+    "--entrypoint", "sh",
+    "ghcr.io/cli/cli:latest",
+    "-lc", $containerScript
+)
+
+& docker @dockerArgs
+if ($LASTEXITCODE -ne 0) {
+    throw "Release workflow dispatch failed with exit code $LASTEXITCODE."
 }

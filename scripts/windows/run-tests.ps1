@@ -2,13 +2,11 @@
 # Licensed under the MIT License.
 <#
 .SYNOPSIS
-Run tests inside devcontainer and generate reports.
+Run tests inside an ephemeral Docker container.
 
 .DESCRIPTION
-Executes pytest in the devcontainer and writes reports under reports\tests:
-- junit.xml
-- coverage.xml
-- pytest.log
+Executes pytest in Docker with the repository mounted read-only.
+No host artifacts are created.
 
 .EXAMPLE
 .\scripts\windows\run-tests.ps1
@@ -20,28 +18,28 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
-$reportsDir = Join-Path $repoRoot "reports\tests"
 
-if (-not (Get-Command devcontainer -ErrorAction SilentlyContinue)) {
-    throw "devcontainer CLI is required. Install with: npm install -g @devcontainers/cli"
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    throw "Docker CLI is required."
 }
 
-New-Item -Path $reportsDir -ItemType Directory -Force | Out-Null
-
-Push-Location $repoRoot
-try {
-    devcontainer up --workspace-folder $repoRoot | Out-Null
-    devcontainer exec --workspace-folder $repoRoot bash -lc @'
+$containerScript = @'
 set -euo pipefail
-mkdir -p reports/tests
-uv run pytest \
-  --junitxml=reports/tests/junit.xml \
-  --cov=src/edge_vision \
-  --cov-report=xml:reports/tests/coverage.xml \
-  --cov-report=term-missing \
-  2>&1 | tee reports/tests/pytest.log
+apt-get update >/dev/null
+apt-get install -y --no-install-recommends curl >/dev/null
+rm -rf /var/lib/apt/lists/*
+curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null
+export PATH="$HOME/.local/bin:$PATH"
+mkdir -p /workspace
+cp -a /repo/. /workspace
+cd /workspace
+uv sync --extra dev
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest
 '@
-}
-finally {
-    Pop-Location
-}
+
+docker run --rm `
+    --volume "${repoRoot}:/repo:ro" `
+    --workdir / `
+    --entrypoint bash `
+    python:3.11-slim `
+    -lc $containerScript

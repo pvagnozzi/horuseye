@@ -13,7 +13,7 @@ SYNOPSIS
   deploy-release.sh [--targets all|windows|linux|macos[,..]] [--ref <git-ref>] [--workflow <file>]
 
 DESCRIPTION
-  Trigger the GitHub Actions release workflow from inside the devcontainer.
+  Trigger the GitHub Actions release workflow from an ephemeral Docker container.
 
 OPTIONS
   --targets   Comma-separated targets. Default: all
@@ -53,18 +53,31 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-cd "${REPO_ROOT}"
-if ! command -v devcontainer >/dev/null 2>&1; then
-  echo "ERROR: 'devcontainer' CLI is required." >&2
-  echo "Install with: npm install -g @devcontainers/cli" >&2
+if ! command -v docker >/dev/null 2>&1; then
+  echo "ERROR: 'docker' CLI is required." >&2
   exit 2
 fi
 
-devcontainer up --workspace-folder "${REPO_ROOT}" >/dev/null
+docker run --rm \
+  --volume "${REPO_ROOT}:/repo:ro" \
+  --workdir /repo \
+  --env GH_TOKEN="${GH_TOKEN:-}" \
+  --env GITHUB_TOKEN="${GITHUB_TOKEN:-}" \
+  --env TARGETS="${targets}" \
+  --env REF="${ref}" \
+  --env WORKFLOW="${workflow}" \
+  --entrypoint sh \
+  ghcr.io/cli/cli:latest \
+  -lc '
+  set -euo pipefail
+  if [ -z "${GH_TOKEN:-}" ] && [ -z "${GITHUB_TOKEN:-}" ]; then
+    echo "ERROR: set GH_TOKEN or GITHUB_TOKEN in host environment before running this script." >&2
+    exit 2
+  fi
 
-cmd=(uv run python scripts/python/release_orchestrator.py --targets "${targets}" --workflow "${workflow}")
-if [[ -n "${ref}" ]]; then
-  cmd+=(--ref "${ref}")
-fi
-
-devcontainer exec --workspace-folder "${REPO_ROOT}" "${cmd[@]}"
+  if [ -n "${REF:-}" ]; then
+    gh workflow run "${WORKFLOW}" -f "targets=${TARGETS}" --ref "${REF}"
+  else
+    gh workflow run "${WORKFLOW}" -f "targets=${TARGETS}"
+  fi
+'
