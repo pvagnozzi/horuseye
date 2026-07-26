@@ -21,12 +21,34 @@ def _assert_contains(path: Path, needle: str) -> None:
 def main() -> int:
     root = Path(__file__).resolve().parents[2]
     checks = [
-        (root / "scripts" / "windows" / "deploy-release.ps1", ".SYNOPSIS"),
-        (root / "scripts" / "windows" / "deploy-release.ps1", ".PARAMETER Targets"),
-        (root / "scripts" / "linux" / "deploy-release.sh", "SYNOPSIS"),
-        (root / "scripts" / "linux" / "deploy-release.sh", "--help"),
-        (root / "scripts" / "macos" / "deploy-release.sh", "SYNOPSIS"),
-        (root / "scripts" / "macos" / "deploy-release.sh", "--help"),
+        (root / "scripts" / "windows" / "commands" / "deploy-release.ps1", ".SYNOPSIS"),
+        (root / "scripts" / "windows" / "commands" / "deploy-release.ps1", ".PARAMETER Targets"),
+        (root / "scripts" / "linux" / "commands" / "deploy-release.sh", "SYNOPSIS"),
+        (root / "scripts" / "linux" / "commands" / "deploy-release.sh", "--help"),
+        (root / "scripts" / "macos" / "commands" / "deploy-release.sh", "SYNOPSIS"),
+        (root / "scripts" / "macos" / "commands" / "deploy-release.sh", "--help"),
+        (root / "scripts" / "linux" / "commands" / "sync-venv.sh", "SYNOPSIS"),
+        (root / "scripts" / "macos" / "commands" / "sync-venv.sh", "SYNOPSIS"),
+        (root / "scripts" / "windows" / "commands" / "sync-venv.ps1", ".SYNOPSIS"),
+        (root / "scripts" / "linux" / "setup" / "modules" / "install_python_devenv.sh", "Python development environment"),
+        (root / "scripts" / "macos" / "setup" / "modules" / "install_python_devenv.sh", "Python development environment"),
+        (root / "scripts" / "windows" / "setup" / "modules" / "install_python_devenv.ps1", "Python development environment"),
+        (root / "scripts" / "linux" / "setup" / "modules" / "install_copilot_cli.sh", "@github/copilot"),
+        (root / "scripts" / "macos" / "setup" / "modules" / "install_copilot_cli.sh", "@github/copilot"),
+        (root / "scripts" / "windows" / "setup" / "modules" / "install_copilot_cli.ps1", "@github/copilot"),
+        (root / "scripts" / "linux" / "setup" / "modules" / "install_homebrew.sh", "Homebrew"),
+        (root / "scripts" / "macos" / "setup" / "modules" / "install_homebrew.sh", "Homebrew"),
+        (root / "scripts" / "windows" / "setup" / "modules" / "install_homebrew.ps1", "Homebrew"),
+        (root / "scripts" / "linux" / "setup" / "modules" / "install_scoop.sh", "not supported"),
+        (root / "scripts" / "macos" / "setup" / "modules" / "install_scoop.sh", "not supported"),
+        (root / "scripts" / "windows" / "setup" / "modules" / "install_scoop.ps1", "Scoop"),
+        (root / "scripts" / "windows" / "setup" / "modules" / "install_chocolatey.ps1", "Chocolatey"),
+        (root / "scripts" / "linux" / "setup" / "modules" / "install_vscode_ai_extensions.sh", "pi.dev"),
+        (root / "scripts" / "macos" / "setup" / "modules" / "install_vscode_ai_extensions.sh", "pi.dev"),
+        (root / "scripts" / "windows" / "setup" / "modules" / "install_vscode_ai_extensions.ps1", "pi.dev"),
+        (root / "scripts" / "linux" / "common" / "common.sh", "he_log_info"),
+        (root / "scripts" / "macos" / "common" / "common.sh", "he_log_info"),
+        (root / "scripts" / "windows" / "common" / "common.ps1", "Ensure-WingetPackage"),
     ]
     for path, needle in checks:
         _assert_contains(path, needle)
@@ -36,4 +58,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

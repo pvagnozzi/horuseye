@@ -1,0 +1,5 @@
+{"text":"### Instruction: Summarize edge AI in one line.\n### Response: Edge AI runs machine learning models directly on local devices for low-latency decisions."}
+{"text":"### Instruction: What is MLOps?\n### Response: MLOps is the practice of automating and governing ML lifecycles from data to deployment and monitoring."}
+{"text":"### Instruction: Why normalize dataset text?\n### Response: Normalization reduces noise, improves consistency, and helps models learn stable patterns."}
+{"text":"### Instruction: Give one best practice for fine-tuning LLMs.\n### Response: Use clean, deduplicated, task-specific data with strict validation before training."}
+{"text":"### Instruction: What is overfitting in simple words?\n### Response: Overfitting means the model memorizes training examples and performs poorly on new unseen data."}

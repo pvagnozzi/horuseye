@@ -1,0 +1,59 @@
+[app]
+mode = "tli"
+poll_interval_seconds = 2.0
+log_level = "INFO"
+theme = "holo-vision"
+detailed_logs = true
+
+[tli]
+theme = "holo-vision"
+enable_emoji = true
+enable_ascii_art = true
+enable_opencv_preview = true
+show_help_footer = true
+
+[telemetry]
+enabled = false
+service_name = "horuseye"
+service_version = "0.1.0"
+environment = "edge"
+otlp_endpoint = "http://localhost:4317"
+otlp_insecure = true
+
+[camera]
+sources = ["0", "1", "2", "3"]
+probe_max_usb_index = 5
+enable_picam = true
+
+[motion]
+enabled = true
+threshold = 25
+min_area = 500
+cooldown_seconds = 1.0
+gaussian_blur_kernel = 5
+
+[queue]
+backend = "thread"
+maxsize = 128
+
+[yolo]
+enabled = true
+model_name = "yolo11n.pt"
+model_cache_dir = "models"
+model_base_url = "https://github.com/ultralytics/assets/releases/download/v8.3.0"
+confidence = 0.25
+
+[storage]
+local_dir = "storage\\local"
+save_original = true
+save_annotated = true
+save_json = true
+[storage.remote]
+enabled = false
+backend = "none"
+destination = ""
+api_base_url = ""
+token = ""
+
+
+

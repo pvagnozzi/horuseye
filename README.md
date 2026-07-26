@@ -47,10 +47,16 @@ scripts/    -> setup/build scripts by OS
 
 Use the idempotent setup scripts:
 
-- Linux: `bash scripts/linux/setup_devenv.sh`
-- macOS: `bash scripts/macos/setup_devenv.sh`
-- Windows: `pwsh -File scripts/windows/setup_devenv.ps1`
-- Windows PowerShell bootstrap: `scripts\windows\install-powershell.bat`
+- Linux: `bash scripts/linux/setup/setup_devenv.sh`
+- macOS: `bash scripts/macos/setup/setup_devenv.sh`
+- Windows: `pwsh -File scripts/windows/setup/setup_devenv.ps1`
+- Windows PowerShell bootstrap: `scripts\windows\commands\install-powershell.bat`
+
+Shared reusable script fragments are under:
+
+- `scripts/linux/common/common.sh`
+- `scripts/macos/common/common.sh`
+- `scripts/windows/common/common.ps1`
 
 Container engine selection is supported:
 
@@ -60,8 +66,16 @@ Container engine selection is supported:
 Installed/configured tooling:
 
 - Visual Studio Code
+- Visual Studio Code extensions: `GitHub.copilot`, `GitHub.copilot-chat`, `pi.dev`
+- GitHub Desktop
+- Homebrew (`brew`) on Linux/macOS and inside WSL Ubuntu on Windows
+- Scoop (Windows only; Linux/macOS step is an explicit no-op)
+- Chocolatey (`choco`) on Windows
 - Docker (default) or Podman
+- Node.js + npm
+- GitHub Copilot CLI (`copilot-cli`)
 - devcontainer CLI
+- Python 3 + uv development environment
 - Oh My Posh with `M365Princess` theme
 - Windows only: WSL (Ubuntu) + Hyper-V support
 
@@ -74,6 +88,12 @@ For devcontainer lifecycle, dependency setup is managed by:
 
 - `.devcontainer/scripts/setup_env.sh`
 - `.devcontainer/scripts/setup-dev.sh`
+
+To bootstrap/update the local `.venv` with `uv`:
+
+- Linux: `bash scripts/linux/commands/sync-venv.sh`
+- macOS: `bash scripts/macos/commands/sync-venv.sh`
+- Windows: `pwsh -File scripts/windows/commands/sync-venv.ps1`
 
 ## 🏗️ High-Level Workflow
 
@@ -139,9 +159,9 @@ The HorusEye TLI now includes:
 
 Install hooks once per clone:
 
-- Linux: `bash scripts/linux/install-hooks.sh`
-- macOS: `bash scripts/macos/install-hooks.sh`
-- Windows: `pwsh -File scripts/windows/install-hooks.ps1`
+- Linux: `bash scripts/linux/commands/install-hooks.sh`
+- macOS: `bash scripts/macos/commands/install-hooks.sh`
+- Windows: `pwsh -File scripts/windows/commands/install-hooks.ps1`
 
 Hooks enforce script alignment, linting, typing, and tests before commit.
 
@@ -151,9 +171,9 @@ Validation and release orchestration Python scripts are under `scripts/python/`.
 
 Run tests inside devcontainer and generate reports in `reports/tests`:
 
-- Linux: `bash scripts/linux/run-tests.sh`
-- macOS: `bash scripts/macos/run-tests.sh`
-- Windows: `pwsh -File scripts/windows/run-tests.ps1`
+- Linux: `bash scripts/linux/commands/run-tests.sh`
+- macOS: `bash scripts/macos/commands/run-tests.sh`
+- Windows: `pwsh -File scripts/windows/commands/run-tests.ps1`
 
 Generated reports:
 
@@ -165,9 +185,9 @@ Generated reports:
 
 Deploy wrappers execute release dispatch from devcontainer (not host runtime):
 
-- Linux: `bash scripts/linux/deploy-release.sh`
-- macOS: `bash scripts/macos/deploy-release.sh`
-- Windows: `pwsh -File scripts/windows/deploy-release.ps1`
+- Linux: `bash scripts/linux/commands/deploy-release.sh`
+- macOS: `bash scripts/macos/commands/deploy-release.sh`
+- Windows: `pwsh -File scripts/windows/commands/deploy-release.ps1`
 
 ## 📈 Logging, Telemetry, and Modern TLI
 

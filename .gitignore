@@ -12,12 +12,15 @@ build/
 dist/
 *.egg-info/
 storage/
+!src/edge_vision/storage/
+!src/edge_vision/storage/*.py
 models/
 config/settings.toml
 .idea/
 .vscode/*
 !.vscode/launch.json
 !.vscode/settings.json
+!.vscode/tasks.json
 
 # Pi agent runtime — keep settings.json, skills/, extensions/ tracked
 .pi/npm/

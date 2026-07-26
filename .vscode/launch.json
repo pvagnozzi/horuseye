@@ -2,14 +2,14 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "HorusEye — run (F5)",
+      "name": "HorusEye - main (CLI)",
       "type": "debugpy",
       "request": "launch",
-      "module": "edge_vision",
-      "python": "${command:python.interpreterPath}",
+      "program": "${workspaceFolder}\\src\\edge_vision\\__main__.py",
+      "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
       "cwd": "${workspaceFolder}",
       "env": {
-        "PYTHONPATH": "${workspaceFolder}/src"
+        "PYTHONPATH": "${workspaceFolder}\\src"
       },
       "args": ["--mode", "cli"],
       "justMyCode": false,
@@ -17,31 +17,16 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "HorusEye — CLI mode",
+      "name": "HorusEye - main (TLI)",
       "type": "debugpy",
       "request": "launch",
-      "module": "edge_vision",
-      "python": "${command:python.interpreterPath}",
+      "program": "${workspaceFolder}\\src\\edge_vision\\__main__.py",
+      "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
       "cwd": "${workspaceFolder}",
       "env": {
-        "PYTHONPATH": "${workspaceFolder}/src"
+        "PYTHONPATH": "${workspaceFolder}\\src"
       },
-      "args": ["--mode", "cli"],
-      "justMyCode": false,
-      "preLaunchTask": "ensure-venv",
-      "console": "integratedTerminal"
-    },
-    {
-      "name": "HorusEye — pytest (debug)",
-      "type": "debugpy",
-      "request": "launch",
-      "module": "pytest",
-      "python": "${command:python.interpreterPath}",
-      "cwd": "${workspaceFolder}",
-      "env": {
-        "PYTHONPATH": "${workspaceFolder}/src"
-      },
-      "args": ["-v", "--no-header"],
+      "args": ["--mode", "tli"],
       "justMyCode": false,
       "preLaunchTask": "ensure-venv",
       "console": "integratedTerminal"

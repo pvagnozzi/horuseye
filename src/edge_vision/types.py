@@ -17,7 +17,6 @@ def utc_now_iso() -> str:
     """Return an ISO timestamp in UTC."""
     return datetime.now(tz=UTC).isoformat()
 
-
 @dataclass(slots=True)
 class FrameEvent:
     """Frame payload produced by camera polling and consumed by motion/YOLO workers."""
@@ -25,7 +24,6 @@ class FrameEvent:
     source_id: str
     frame: np.ndarray
     timestamp_utc: str = field(default_factory=utc_now_iso)
-
 
 @dataclass(slots=True)
 class MotionEvent:

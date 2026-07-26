@@ -29,7 +29,8 @@ class CameraProbeService:
             active_sources.extend(self._probe_picam())
         return active_sources
 
-    def _probe_usb(self, max_usb_index: int) -> list[CameraSource]:
+    @staticmethod
+    def _probe_usb(max_usb_index: int) -> list[CameraSource]:
         if not hasattr(cv2, "VideoCapture"):
             return []
         found: list[CameraSource] = []

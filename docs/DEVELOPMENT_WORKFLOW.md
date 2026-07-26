@@ -41,19 +41,25 @@ Supporting branches:
 1. Work from a feature branch.
 2. Sync against `dev` or `stable` as appropriate.
 3. Run OS bootstrap script:
-   - Linux: `bash scripts/linux/setup_devenv.sh`
-   - macOS: `bash scripts/macos/setup_devenv.sh`
-   - Windows: `pwsh -File scripts/windows/setup_devenv.ps1`
+   - Linux: `bash scripts/linux/setup/setup_devenv.sh`
+   - macOS: `bash scripts/macos/setup/setup_devenv.sh`
+   - Windows: `pwsh -File scripts/windows/setup/setup_devenv.ps1`
 4. Run `uv run pytest` and `uv run ruff check src tests scripts`.
 5. Open a PR for CI validation.
 
 ## 🧰 Development Environment Bootstrap
 
-Bootstrap scripts are idempotent and include help/synopsis, colored output, and privilege elevation where required.
+Bootstrap scripts are idempotent, modular, and include help/synopsis, colored output, and privilege elevation where required.
 
-- Linux/macOS: install VS Code, Docker (default) or Podman, Node.js/npm, devcontainer CLI, Oh My Posh + `M365Princess`
-- Windows: install VS Code, Docker Desktop (default) or Podman Desktop, Node.js/npm, devcontainer CLI, Oh My Posh, WSL Ubuntu, Hyper-V
-- Windows PowerShell installer: `scripts\windows\install-powershell.bat`
+- Linux/macOS: install Homebrew, VS Code, VS Code AI extensions (`GitHub.copilot`, `GitHub.copilot-chat`, `pi.dev`), GitHub Desktop, Docker (default) or Podman, Node.js/npm, GitHub Copilot CLI, devcontainer CLI, Python + uv, Oh My Posh + `M365Princess`. Scoop step is an explicit no-op on these platforms.
+- Windows: install Chocolatey, Scoop, WSL Ubuntu + Homebrew inside WSL, VS Code, VS Code AI extensions (`GitHub.copilot`, `GitHub.copilot-chat`, `pi.dev`), GitHub Desktop, Docker Desktop (default) or Podman Desktop, Node.js/npm, GitHub Copilot CLI, devcontainer CLI, Python + uv, Oh My Posh, Hyper-V
+- Windows PowerShell installer: `scripts\windows\commands\install-powershell.bat`
+
+Reusable shared helpers are under:
+
+- `scripts/linux/common/common.sh`
+- `scripts/macos/common/common.sh`
+- `scripts/windows/common/common.ps1`
 
 Container engine selection:
 
@@ -72,13 +78,25 @@ Devcontainer setup is executed via:
 - `.devcontainer/scripts/setup_env.sh`
 - `.devcontainer/scripts/setup-dev.sh`
 
+Local Python virtual environment bootstrap/update via `uv`:
+
+- Linux: `bash scripts/linux/commands/sync-venv.sh`
+- macOS: `bash scripts/macos/commands/sync-venv.sh`
+- Windows: `pwsh -File scripts/windows/commands/sync-venv.ps1`
+
+PyCharm shared debug configuration:
+
+- `.run/HorusEye__Debug_with_sync_venv.run.xml`
+- Runs `scripts/python/run_sync_venv.py` before the debug launch.
+- Use **HorusEye — Debug (sync venv)** as your debug configuration.
+
 ## 🧪 Local Test Execution in Devcontainer
 
 Use OS wrappers to run tests inside devcontainer and write reports under `reports/tests`:
 
-- Linux: `bash scripts/linux/run-tests.sh`
-- macOS: `bash scripts/macos/run-tests.sh`
-- Windows: `pwsh -File scripts/windows/run-tests.ps1`
+- Linux: `bash scripts/linux/commands/run-tests.sh`
+- macOS: `bash scripts/macos/commands/run-tests.sh`
+- Windows: `pwsh -File scripts/windows/commands/run-tests.ps1`
 
 Output reports:
 
@@ -105,7 +123,7 @@ Output reports:
 3. package platform installers
 4. publish artifacts to GitHub Release
 
-Local release wrappers (`scripts/*/deploy-release.*`) dispatch the release workflow from inside the devcontainer instead of the host runtime.
+Local release wrappers (`scripts/*/commands/deploy-release.*`) dispatch the release workflow from inside the devcontainer instead of the host runtime.
 
 ## 🔢 GitVersion Build Numbering
 
