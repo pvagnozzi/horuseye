@@ -2,13 +2,26 @@
 # Licensed under the MIT License.
 <#
 .SYNOPSIS
-Ensure .venv exists using uv, activate it when not active, then install/upgrade pip packages.
+Ensure .venv exists and synchronize project dependencies with uv.
+
+.DESCRIPTION
+If uv is missing, the script can bootstrap Python + uv by invoking
+scripts\windows\setup\bootstrap_uv_toolchain.ps1.
+
+.PARAMETER BootstrapUv
+Bootstrap Python + uv when uv is not available (default: true).
+
+.PARAMETER NoBootstrapUv
+Fail when uv is missing instead of auto-bootstrapping.
 
 .EXAMPLE
 .\scripts\windows\commands\sync-venv.ps1
 #>
 [CmdletBinding()]
-param()
+param(
+    [bool]$BootstrapUv = $true,
+    [switch]$NoBootstrapUv
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -16,35 +29,43 @@ $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\..\common\common.ps1"
 $repoRoot = Get-RepoRootFromScript -ScriptRoot $PSScriptRoot -LevelsUp 3
 $venvPath = Join-Path $repoRoot ".venv"
+$bootstrapScript = Join-Path $repoRoot "scripts\windows\setup\bootstrap_uv_toolchain.ps1"
+
+if ($NoBootstrapUv) {
+    $BootstrapUv = $false
+}
 
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
-    throw "uv is required."
+    if ($BootstrapUv) {
+        Write-Warn "uv is not available. Bootstrapping required toolchain..."
+        & $bootstrapScript
+    }
 }
+Ensure-Command -Name "uv" -ErrorMessage "uv is required. Run scripts\windows\setup\bootstrap_uv_toolchain.ps1 first."
+
+Write-Banner "Python virtual environment synchronization"
+Start-ProgressLog -Total 3
 
 if (-not (Test-Path $venvPath)) {
-    Write-Step "Creating virtual environment at $venvPath..."
+    Write-ProgressLog "Creating virtual environment at $venvPath"
     uv venv $venvPath
-    Write-Ok "Virtual environment created."
 }
 else {
-    Write-Ok "Virtual environment already exists at $venvPath."
+    Write-ProgressLog "Virtual environment already exists at $venvPath"
 }
 
 if ($env:VIRTUAL_ENV -ne $venvPath) {
-    Write-Step "Activating virtual environment..."
+    Write-ProgressLog "Activating virtual environment in script scope"
     $activateScript = Join-Path $venvPath "Scripts\Activate.ps1"
     if (-not (Test-Path $activateScript)) {
         throw "Activation script not found: $activateScript"
     }
     . $activateScript
-    Write-Ok "Virtual environment activated in current script scope."
 }
 else {
-    Write-Ok "Virtual environment is already active."
+    Write-ProgressLog "Virtual environment is already active"
 }
 
-Write-Step "Upgrading pip..."
-uv pip install --python $venvPath --upgrade pip
-Write-Step "Synchronizing development dependencies with uv..."
+Write-ProgressLog "Synchronizing dependencies with uv sync --group dev"
 uv sync --project $repoRoot --group dev
 Write-Ok "Python environment synchronized."

@@ -20,9 +20,10 @@ $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\..\common\common.ps1"
 $repoRoot = Get-RepoRootFromScript -ScriptRoot $PSScriptRoot -LevelsUp 3
 
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    throw "Docker CLI is required."
-}
+Ensure-Command -Name "docker" -ErrorMessage "Docker CLI is required."
+Write-Banner "Containerized test run"
+Start-ProgressLog -Total 2
+Write-ProgressLog "Preparing ephemeral Python test container"
 
 $containerScript = @'
 set -euo pipefail
@@ -44,3 +45,6 @@ docker run --rm `
     --entrypoint bash `
     python:3.11-slim `
     -lc $containerScript
+
+Write-ProgressLog "Collecting test results"
+Write-Ok "Tests completed successfully."

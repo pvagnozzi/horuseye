@@ -29,6 +29,9 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 fi
 
 he_require_command "docker" "'docker' CLI is required."
+he_log_banner "Containerized test run"
+he_log_progress_init 2
+he_log_progress_step "Preparing ephemeral Python test container"
 
 docker run --rm \
   --volume "${REPO_ROOT}:/repo:ro" \
@@ -48,3 +51,6 @@ docker run --rm \
   uv sync --extra dev
   PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest
 '
+
+he_log_progress_step "Collecting test results"
+he_log_ok "Tests completed successfully."

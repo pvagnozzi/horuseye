@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/../common.sh"
 
-CONTAINER_ENGINE="${1:-docker}"
+CONTAINER_ENGINE="${1:-podman}"
 if [[ "${CONTAINER_ENGINE}" != "docker" && "${CONTAINER_ENGINE}" != "podman" ]]; then
   he_log_err "Invalid container engine: ${CONTAINER_ENGINE}."
   exit 2
